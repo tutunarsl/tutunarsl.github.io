@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>JetFast</title>
+<link rel="canonical" href="https://www.turcantuna.com/jetfast/">
+<link rel="icon" type="image/png" href="/media/small_icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="JetFast: Online LiDAR–RGB Gaussian mapping for embedded mobile robotics">
+<meta property="og:description" content="Photorealistic, metric Gaussian maps from camera and LiDAR, built online on a Jetson AGX Orin.">
+<meta property="og:url" content="https://www.turcantuna.com/jetfast/">
+<meta property="og:image" content="https://www.turcantuna.com/jetfast/media/hero_v2_poster.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="JetFast: online LiDAR–RGB Gaussian mapping for embedded mobile robotics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+/* Layout: a measurement report. Each section pins its claim on the left and puts the evidence (plots, renders, video) on the right;
+   media sit in full-bleed dark bands. Colour is reserved for data: one Okabe–Ito hue per method, as in the paper's figures.
+   All text is pure ink (black on paper, white on the dark bands); hierarchy comes from size and weight only. */
+:root {
+  --paper: #ffffff;
+  --ink: #000000;
+  --line: rgba(0, 0, 0, .16);
+  --line-strong: rgba(0, 0, 0, .55);
+  --panel: #eef1f4;
+  --band: #0a0c0f;
+  --band-ink: #ffffff;
+  --band-line: rgba(255, 255, 255, .22);
+  --jf: #0072B2; --gl: #E69F00; --lo: #009E73; --lm: #CC79A7;
+  --lidar: #D55E00; --sky: #56B4E9; --hl: #F0E442;
+  --jf-soft: rgba(0, 114, 178, .14);
+  --orin-fast: #00466e; --orin-ultra: #6fb3dc;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --text: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --s-1: 13px; --s0: 17px; --s1: 20px; --s2: 26px; --s3: clamp(30px, 3.6vw, 46px); --s4: clamp(46px, 6.4vw, 92px);
+  --wrap: 1280px;
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  --nav-h: 52px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0d1014; --ink: #ffffff; --line: rgba(255, 255, 255, .18); --line-strong: rgba(255, 255, 255, .6); --panel: #161b21;
+    --band: #000000; --jf: #2b9be0; --jf-soft: rgba(43, 155, 224, .2); --orin-fast: #b9e1fa; --orin-ultra: #1f6ea6; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0d1014; --ink: #ffffff; --line: rgba(255, 255, 255, .18); --line-strong: rgba(255, 255, 255, .6); --panel: #161b21;
+  --band: #000000; --jf: #2b9be0; --jf-soft: rgba(43, 155, 224, .2); --orin-fast: #b9e1fa; --orin-ultra: #1f6ea6; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 12px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--paper); color: var(--ink); font: 400 var(--s0)/1.58 var(--text); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--jf); }
+:focus-visible { outline: 2.5px solid var(--jf); outline-offset: 2px; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
+.mono { font-family: var(--mono); font-feature-settings: "zero" 0; }
+.num { font-variant-numeric: tabular-nums; }
+.kicker { font: 600 12px/1.2 var(--mono); letter-spacing: .09em; text-transform: uppercase; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h2 { font-size: var(--s3); font-weight: 780; font-stretch: 118%; line-height: 1.04; letter-spacing: -.012em; }
+h3 { font-size: var(--s1); font-weight: 720; font-stretch: 110%; line-height: 1.2; }
+p { margin: 0; }
+.prose p + p { margin-top: .85em; }
+.prose { max-width: 66ch; }
+sup { font-size: .62em; line-height: 0; }
+
+/* ---------- navigation ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: var(--paper); }
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; background: var(--paper); border-bottom: 1px solid var(--line); }
+.nav .wrap { display: flex; align-items: center; gap: 24px; height: var(--nav-h); }
+.brand { font: 800 19px/1 var(--display); font-stretch: 125%; letter-spacing: -.01em; text-decoration: none; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.brand i { width: 11px; height: 11px; background: var(--jf); display: inline-block; transform: rotate(45deg); }
+.nav ul { display: flex; gap: 2px; list-style: none; margin: 0 0 0 auto; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.nav ul::-webkit-scrollbar { display: none; }
+.nav li a { display: block; padding: 7px 10px; font: 500 14px/1 var(--text); text-decoration: none; white-space: nowrap; border-radius: 2px; }
+.nav li a:hover { background: var(--panel); }
+.nav li a[aria-current="true"] { box-shadow: inset 0 -2.5px 0 var(--jf); }
+.theme-btn { border: 1.5px solid var(--ink); background: transparent; color: var(--ink); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; flex: none; display: grid; place-items: center; padding: 0; }
+.theme-btn svg { width: 15px; height: 15px; }
+@media (max-width: 760px) { .nav .wrap { gap: 10px; } .nav li a { padding: 7px 7px; font-size: 13.5px; } .brand span { display: none; }
+  .nav ul { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 22px; } }
+
+/* ---------- hero ---------- */
+.hero { position: relative; background: var(--band); color: var(--band-ink); overflow: hidden; }
+.hero video, .hero .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.10) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.55) 68%, rgba(0,0,0,.86) 100%); pointer-events: none; }
+.hero .wrap { position: relative; z-index: 2; min-height: clamp(560px, 84vh, 880px); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; row-gap: 28px; padding-block: 22px 40px; }
+.hero .hud { justify-self: end; display: grid; gap: 8px; justify-items: end; max-width: 100%; }
+.hero .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; transition: opacity .22s ease; }
+.hero .chips.swap { opacity: 0; }
+.reel { display: flex; gap: 4px; width: min(100%, 330px); }
+.reel button { flex: 1 1 0; min-width: 0; height: 18px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; align-content: center; }
+.reel button i { display: block; height: 3px; background: rgba(255,255,255,.38); position: relative; overflow: hidden; }
+.reel button i b { position: absolute; inset: 0; background: #fff; transform-origin: left; transform: scaleX(0); }
+.reel button:hover i { background: rgba(255,255,255,.6); }
+.reel button:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+.chip { font: 500 12px/1 var(--mono); letter-spacing: .02em; padding: 7px 9px; border: 1px solid rgba(255,255,255,.5); background: rgba(0,0,0,.42); backdrop-filter: blur(4px); color: #fff; white-space: nowrap; }
+.chip b { font-weight: 600; }
+.hero h1 { font-size: var(--s4); font-weight: 860; font-stretch: 125%; line-height: .86; letter-spacing: -.035em; margin: 0 0 18px -.04em; }
+.hero h1 em { font-style: normal; color: var(--hl); }
+.hero .sub { font: 500 clamp(17px, 1.6vw, 22px)/1.25 var(--display); font-stretch: 108%; max-width: 30ch; margin-bottom: 26px; }
+.authors { font-size: 16px; line-height: 1.7; max-width: 900px; display: flex; flex-wrap: wrap; }
+.authors span { white-space: nowrap; }
+.authors span:not(:last-child)::after { content: ","; margin-right: .35em; }
+.affil { margin-top: 8px; font-size: 13.5px; line-height: 1.6; display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; font: 600 15px/1 var(--text); text-decoration: none; border: 1.5px solid currentColor; border-radius: 2px; background: transparent; color: inherit; cursor: pointer; }
+.btn.primary { background: #fff; color: #000; border-color: #fff; }
+.btn:hover { background: rgba(255,255,255,.14); }
+.btn.primary:hover { background: var(--hl); border-color: var(--hl); }
+.btn svg { width: 15px; height: 15px; }
+.hero .bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
+.hero .scroll { font: 500 12px/1.3 var(--mono); text-align: right; display: flex; align-items: center; gap: 10px; }
+.hero .scroll i { width: 1.5px; height: 44px; background: #fff; display: block; animation: drip 2.2s ease-in-out infinite; transform-origin: top; }
+@keyframes drip { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+@media (max-width: 760px) { .hero .bottom { grid-template-columns: minmax(0, 1fr); } .hero .chip { white-space: normal; } .hero .scroll { display: none; } .hero .hud { justify-self: start; justify-items: start; } .hero .chips { justify-content: flex-start; } }
+
+.authors a { text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.45); }
+.authors a:hover { border-bottom-color: #fff; }
+.btn.soon { cursor: default; }
+.btn.soon:hover { background: transparent; }
+.tag-soon { font: 600 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; padding: 3px 4px 2px; margin-left: 2px; }
+.only-narrow { display: none; }
+@media (max-width: 760px) { .only-narrow { display: inline; } }
+
+/* ---------- headline numbers ---------- */
+.numbers { border-bottom: 1px solid var(--line); }
+.numbers .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat { padding: 34px 26px 30px 0; border-right: 1px solid var(--line); min-width: 0; }
+.stat + .stat { padding-left: 26px; }
+.stat:last-child { border-right: 0; }
+.stat .big { font: 700 clamp(44px, 5.4vw, 74px)/.95 var(--display); font-stretch: 112%; letter-spacing: -.03em; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px; }
+.stat .big small { font-size: .42em; font-weight: 700; letter-spacing: 0; }
+.stat .lbl { margin-top: 12px; font-weight: 600; font-size: 16.5px; line-height: 1.35; }
+.stat .ctx { margin-top: 8px; font-size: 14.5px; line-height: 1.45; }
+.stat .bar { height: 5px; margin-top: 16px; background: var(--panel); position: relative; overflow: hidden; }
+.stat .bar i { position: absolute; inset: 0 auto 0 0; background: var(--jf); width: var(--w, 0%); transition: width 1.4s cubic-bezier(.2,.7,.1,1); }
+@media (max-width: 980px) { .numbers .wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat:nth-child(2) { border-right: 0; } .stat:nth-child(3) { padding-left: 0; } .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); } }
+@media (max-width: 520px) { .numbers .wrap { grid-template-columns: 1fr; } .stat, .stat + .stat { padding-left: 0; border-right: 0; border-bottom: 1px solid var(--line); } .stat:last-child { border-bottom: 0; } }
+
+/* ---------- sections ---------- */
+section.s { padding-block: clamp(56px, 8vw, 104px); border-bottom: 1px solid var(--line); }
+.s-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 32px 56px; }
+.s-head { min-width: 0; }
+.s-head .pin { position: sticky; top: calc(var(--nav-h) + 28px); }
+.s-head .kicker { margin-bottom: 18px; }
+.s-head p.claim { margin-top: 20px; font-size: 18px; line-height: 1.5; max-width: 38ch; }
+.s-body { min-width: 0; display: grid; gap: 56px; align-content: start; }
+@media (max-width: 980px) { .s-grid { grid-template-columns: minmax(0, 1fr); } .s-head .pin { position: static; } }
+
+.fig { min-width: 0; }
+.fig-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin-bottom: 14px; }
+.fig-head h3 { max-width: 34ch; }
+.cap { margin-top: 12px; font-size: 14.5px; line-height: 1.5; max-width: 80ch; }
+.cap b { font-weight: 600; }
+
+/* segmented controls */
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 2px; overflow: hidden; flex-wrap: wrap; }
+.seg button { font: 500 13.5px/1 var(--text); padding: 8px 12px; border: 0; background: transparent; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.seg button + button { border-left: 1.5px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:hover:not([aria-pressed="true"]) { background: var(--panel); }
+.ctrl-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.tool { font: 500 13.5px/1 var(--text); padding: 8px 12px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); border-radius: 2px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+.tool:hover { background: var(--panel); }
+.tool svg { width: 13px; height: 13px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.sw.sq { border-radius: 1px; }
+.sw.jf { background: var(--jf); } .sw.gl { background: var(--gl); } .sw.lo { background: var(--lo); } .sw.lm { background: var(--lm); }
+.sw.ring { background: transparent; border: 2px solid var(--lo); }
+
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; font-family: var(--text); }
+svg.chart text { fill: var(--ink); }
+svg.chart .tick text { font: 500 12px var(--mono); }
+svg.chart .grid line, svg.chart .grid path { stroke: var(--line); }
+svg.chart .axis path, svg.chart .axis line { stroke: var(--line-strong); }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+.tip { position: fixed; z-index: 80; pointer-events: none; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); padding: 8px 10px; font: 500 13px/1.45 var(--mono); box-shadow: 4px 4px 0 var(--ink); opacity: 0; transition: opacity .12s; max-width: 280px; }
+.tip b { font-weight: 600; }
+
+/* ---------- abstract ---------- */
+.abstract p { font-size: 18.5px; line-height: 1.62; }
+.contribs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1.5px solid var(--ink); }
+.contribs li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.contribs li .n { font: 600 14px var(--mono); }
+.contribs li b { font-weight: 600; }
+.contribs li a { font: 500 13px var(--mono); white-space: nowrap; }
+@media (max-width: 640px) { .contribs li { grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; } .contribs li a { grid-column: 2; justify-self: start; } }
+
+/* ---------- method ---------- */
+.pipe { background: var(--panel); padding: 18px 18px 10px; }
+.pipe svg text { fill: var(--ink); }
+.block { display: grid; gap: 22px; padding-top: 28px; border-top: 1.5px solid var(--ink); }
+.block .txt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 14.5rem); gap: 18px 40px; align-items: end; }
+.block .lead { min-width: 0; }
+.block .lead .kicker { display: block; margin-bottom: 10px; }
+.block .lead h3 { font-size: 24px; margin-bottom: 10px; }
+.block .lead p { font-size: 16px; max-width: 62ch; }
+.block .fact { display: grid; gap: 7px; padding-left: 16px; border-left: 2px solid var(--ink); }
+.block .fact strong { font: 700 30px/1 var(--display); font-stretch: 112%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.block .fact span { font-size: 14px; line-height: 1.4; }
+.block .viz { min-width: 0; }
+.viz-box { background: var(--panel); padding: 14px; }
+canvas.viz { width: 100%; display: block; background: var(--panel); }
+.slider { display: grid; grid-template-columns: auto minmax(0, 1fr) 64px; align-items: center; gap: 12px; font-size: 14px; margin-top: 10px; }
+.slider output { font: 600 13.5px var(--mono); text-align: right; }
+input[type="range"] { accent-color: var(--jf); width: 100%; }
+@media (max-width: 760px) { .block .txt { grid-template-columns: 1fr; } }
+
+/* ---------- comparison viewer ---------- */
+.cmp { display: grid; gap: 12px; }
+.gal-ctrl { display: grid; gap: 10px; margin-bottom: 12px; }
+.chiprow { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.chiprow button { font: 600 13px/1 var(--mono); padding: 9px 6px; border: 1.5px solid var(--ink); border-radius: 2px; background: transparent; color: var(--ink); cursor: pointer; }
+.chiprow button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.chiprow button:hover:not([aria-pressed="true"]) { background: var(--panel); }
+.cmp-note { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.cmp-scores .none { grid-column: 1 / -1; font: 500 14px var(--text); }
+.cmp-stage { position: relative; background: #000; overflow: hidden; user-select: none; touch-action: pan-y; cursor: ew-resize; }
+.cmp-stage img { display: block; width: 100%; height: auto; }
+.cmp-stage .over { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0 calc(100% - var(--x, 50%)) 0 0); }
+.cmp-stage .over img { width: 100%; }
+.cmp-stage .handle { position: absolute; top: 0; bottom: 0; left: var(--x, 50%); width: 2px; background: #fff; transform: translateX(-1px); box-shadow: 0 0 0 1px rgba(0,0,0,.45); }
+.cmp-stage .handle::after { content: ""; position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.45); }
+.cmp-stage .handle svg { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); z-index: 2; color: #000; }
+.cmp-stage .tag { position: absolute; top: 10px; z-index: 3; font: 600 13px/1 var(--mono); padding: 7px 9px; background: rgba(0,0,0,.72); color: #fff; }
+.cmp-stage .tag.l { left: 10px; } .cmp-stage .tag.r { right: 10px; }
+.cmp-stage .tag i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+.cmp-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 1.5px solid var(--ink); }
+.cmp-scores > div { padding: 10px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cmp-scores > div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+.cmp-scores .m { font: 600 13px var(--mono); grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.cmp-scores dl { margin: 0; }
+.cmp-scores dt { font: 500 12px var(--mono); }
+.cmp-scores dd { margin: 2px 0 0; font: 600 17px var(--mono); font-variant-numeric: tabular-nums; }
+.cmp-scores dd.win::after { content: " \25C6"; font-size: 10px; color: var(--jf); vertical-align: 2px; }
+.thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.thumbs button { padding: 0; border: 2px solid transparent; background: none; cursor: pointer; width: 112px; position: relative; }
+.thumbs button img { display: block; width: 100%; height: 64px; object-fit: cover; }
+.thumbs button span { position: absolute; left: 4px; bottom: 4px; font: 600 11px/1 var(--mono); background: #000; color: #fff; padding: 3px 5px; white-space: nowrap; }
+.thumbs button[aria-pressed="true"] { border-color: var(--ink); }
+.cbar { display: flex; align-items: center; gap: 10px; font: 500 12.5px var(--mono); }
+.cbar i { height: 10px; flex: 0 1 240px; display: block; }
+@media (max-width: 620px) { .cmp-scores { grid-template-columns: 1fr; } .cmp-scores > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } .cmp-scores > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- results table ---------- */
+table.res { border-collapse: collapse; width: 100%; min-width: 980px; font: 500 13.5px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+table.res th, table.res td { padding: 7px 6px; text-align: center; white-space: nowrap; }
+table.res thead th { font: 600 12.5px var(--mono); border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
+table.res thead tr:first-child th { border-bottom: 1px solid var(--line); font: 700 13px var(--text); }
+table.res thead th.grp { border-left: 1.5px solid var(--ink); }
+table.res td.grp { border-left: 1.5px solid var(--ink); }
+table.res th:first-child, table.res td:first-child { text-align: left; padding-left: 0; }
+table.res tbody tr { border-bottom: 1px solid var(--line); }
+table.res tbody tr:hover { background: var(--panel); }
+table.res td.b { font-weight: 700; }
+table.res td.u { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+table.res td.jfc { background: var(--jf-soft); }
+table.res tr.off td:first-child::after { content: " \2020"; }
+table.res th button { all: unset; cursor: pointer; }
+table.res th button:hover { text-decoration: underline; }
+
+/* ---------- dark media band ---------- */
+.band { background: var(--band); color: var(--band-ink); padding-block: clamp(56px, 8vw, 100px); }
+.band .s-head .kicker::before { background: #fff; }
+.band .seg { border-color: #fff; }
+.band .seg button { color: #fff; }
+.band .seg button + button { border-left-color: #fff; }
+.band .seg button[aria-pressed="true"] { background: #fff; color: #000; }
+.band .seg button:hover:not([aria-pressed="true"]) { background: rgba(255,255,255,.12); }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.pair figure { margin: 0; min-width: 0; }
+.pair video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #111; }
+.pair figcaption { margin-top: 10px; font-size: 14.5px; line-height: 1.45; display: flex; gap: 10px; align-items: baseline; }
+.pair figcaption b { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.band .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--band-line); margin-top: 26px; }
+.band .facts div { padding: 14px 14px 0 0; }
+.band .facts div + div { padding-left: 14px; border-left: 1px solid var(--band-line); }
+.band .facts strong { display: block; font: 700 23px/1.1 var(--display); font-stretch: 108%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.band .facts span { font-size: 13.5px; }
+.band .vfull { width: 100%; aspect-ratio: 16 / 9; display: block; background: #111; }
+@media (max-width: 760px) { .pair { grid-template-columns: 1fr; } .band .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .band .facts div:nth-child(3) { padding-left: 0; border-left: 0; } }
+
+/* ---------- onboard highlight ---------- */
+.spot-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 56px; align-items: end; margin-bottom: 36px; }
+.spot-head .kicker { margin-bottom: 18px; }
+.spot-head p.claim { font-size: 19px; line-height: 1.5; max-width: 60ch; }
+.legend.big { gap: 8px 24px; font-size: 15px; font-weight: 500; }
+.legend.big svg { width: 16px; height: 16px; flex: none; }
+@media (max-width: 900px) { .spot-head { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- ablation grid ---------- */
+.agrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; }
+.agrid .fig { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 12px; align-content: start; }
+.agrid .fig:nth-child(n+3) h3 { margin-top: 36px; }
+.agrid .fig h3 { font-size: 19px; align-self: end; }
+.agrid .fig .cap { margin-top: 0; }
+@media (max-width: 760px) { .agrid { grid-template-columns: 1fr; } .agrid .fig:nth-child(2) h3 { margin-top: 36px; } }
+
+/* ---------- datasets ---------- */
+.tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 0; border-top: 1.5px solid var(--ink); border-left: 1px solid var(--line); }
+.track { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 12px 10px; min-width: 0; }
+.track h4 { margin: 0; font: 700 14.5px var(--mono); }
+.track h4 span { display: block; font: 500 11.5px var(--mono); margin-top: 2px; }
+.track svg { width: 100%; aspect-ratio: 1; display: block; margin: 6px 0; }
+.track p { font-size: 12.5px; line-height: 1.4; }
+.track .rob { font-weight: 600; }
+.robotfig { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 28px; align-items: end; }
+.robotfig img { width: 100%; height: 330px; object-fit: cover; object-position: 50% 60%; display: block; }
+@media (min-width: 1180px) { .tracks { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .robotfig { grid-template-columns: 1fr; } .robotfig img { height: 260px; } }
+
+/* ---------- cite ---------- */
+pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.5px/1.6 var(--mono); overflow-x: auto; white-space: pre; }
+.foot { padding-block: 36px 48px; font-size: 14px; }
+.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+/* lightbox */
+.lb { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.86); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) var(--gutter-r) 16px var(--gutter-l); }
+.lb img { max-width: min(1400px, 100%); max-height: 100%; object-fit: contain; background: #fff; }
+.lb button { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: var(--gutter-r); }
+
+/* ---------- phone: figures centred, running text justified ---------- */
+.legend.col { flex-direction: column; align-items: flex-start; gap: 8px; }
+@media (max-width: 760px) {
+  .claim, .cap, .prose p, .abstract p, .block .lead p, .cmp-note, .stat .ctx, .pair figcaption span, .contribs li > span:not(.n) {
+    text-align: justify; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 7 3 3; -webkit-hyphenate-limit-before: 3; -webkit-hyphenate-limit-after: 3;
+  }
+  .fig-head > h3, .fig-head > span { flex: 1 1 100%; max-width: none; }
+  .fig-head > span { text-align: justify; }
+  .fig-head, .legend, .ctrl-row, .cbar, .thumbs { justify-content: center !important; }
+  .fig-head > span:empty { display: none; }
+  .fig-head.end { justify-content: flex-end !important; }
+  .ctrl-row { text-align: center; }
+  .seg { display: flex; width: fit-content; max-width: 100%; margin-inline: auto; }
+  .legend.col, .legend.big { flex-direction: column; align-items: flex-start; width: fit-content; margin-inline: auto; }
+  .btn-row { text-align: center; }
+}
+
+/* reveal: elements are visible at rest; JS only adds motion once they enter the view */
+@media (prefers-reduced-motion: no-preference) {
+  .rv { transition: transform .8s cubic-bezier(.2,.7,.1,1), opacity .8s; }
+  .rv.pre { transform: translateY(18px); opacity: .001; }
+}
+</style>
+
+<script>try{var t=localStorage.getItem("jf-theme"),s=localStorage.getItem("wcTheme");if(!t&&(s==="0"||s==="1"))document.documentElement.setAttribute("data-theme",s==="1"?"dark":"light")}catch(e){}</script>
+</head>
+<body>
+<nav class="nav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><i aria-hidden="true"></i>JetFast</a>
+    <ul>
+      <li><a href="#onboard">Onboard</a></li>
+      <li><a href="#method">Method</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#robot">Robot</a></li>
+      <li><a href="#ablations">Ablations</a></li>
+      <li><a href="#data">Data</a></li>
+      <li><a href="#cite">Cite</a></li>
+    </ul>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch between light and dark theme">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <img class="poster" src="media/hero_v2_poster.webp" alt="">
+  <video id="heroVideo" poster="media/hero_v2_poster.webp" muted loop playsinline preload="none" aria-label="Final JetFast maps of six recordings, rendered along the smoothed camera path of each recording at four times real time">
+    <source src="media/hero_v2_720.mp4" type="video/mp4">
+  </video>
+  <div class="wrap">
+    <div class="hud" id="heroHud">
+      <div class="chips">
+        <span class="chip" id="heroSeq"><b>PAL</b> Pallets, wheeled-legged robot</span>
+        <span class="chip" id="heroGs"><b class="num">1.90 M</b> Gaussians</span>
+      </div>
+      <div class="reel" id="heroReel" role="group" aria-label="Recordings in the video"></div>
+    </div>
+    <div></div>
+    <div class="bottom">
+      <div>
+        <p class="kicker" style="margin-bottom:16px">LiDAR + camera, online, onboard</p>
+        <h1>JetFast</h1>
+        <p class="sub">Online LiDAR–RGB Gaussian mapping for embedded mobile robotics</p>
+        <p class="authors">
+          <span><a href="https://scholar.google.com/citations?user=k31q-owAAAAJ" target="_blank" rel="noopener">Turcan Tuna</a><sup>*1</sup></span><span>Elliot Irving<sup>*1</sup></span><span><a href="https://scholar.google.com/citations?user=0c3joqgAAAAJ" target="_blank" rel="noopener">Maximum Wilder-Smith</a><sup>1</sup></span><span><a href="https://scholar.google.com/citations?user=aB04078AAAAJ" target="_blank" rel="noopener">Vaishakh Patil</a><sup>1</sup></span><span><a href="https://scholar.google.com/citations?user=U4kKRdMAAAAJ" target="_blank" rel="noopener">Luca Carlone</a><sup>2</sup></span><span><a href="https://scholar.google.com/citations?user=DO3quJYAAAAJ" target="_blank" rel="noopener">Marco Hutter</a><sup>1</sup></span><span><a href="https://scholar.google.com/citations?user=r79fGI0AAAAJ" target="_blank" rel="noopener">Lukas Rosenberger Schmid</a><sup>†2,3</sup></span><span><a href="https://scholar.google.com/citations?user=aOns5HQAAAAJ" target="_blank" rel="noopener">Cesar Cadena</a><sup>†1</sup></span>
+        </p>
+        <p class="affil">
+          <span><sup>1</sup> Robotic Systems Lab, ETH Zürich</span>
+          <span><sup>2</sup> LIDS, Massachusetts Institute of Technology</span>
+          <span><sup>3</sup> University of Technology Nuremberg</span>
+          <span><sup>*</sup> Equal contribution &nbsp; <sup>†</sup> Shared senior authorship</span>
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="#robot"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Watch the robot</a>
+          <a class="btn soon" href="#" aria-disabled="true" title="Code release coming soon"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.08-2.7-1.08-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.27.82 2.15 0 3.08-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub<span class="tag-soon">Soon</span></a>
+          <a class="btn soon" href="#" aria-disabled="true" title="Video coming soon"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M15.67 4.2a2 2 0 0 0-1.41-1.42C13.02 2.45 8 2.45 8 2.45s-5.02 0-6.26.33A2 2 0 0 0 .33 4.2C0 5.45 0 8 0 8s0 2.55.33 3.8a2 2 0 0 0 1.41 1.42c1.24.33 6.26.33 6.26.33s5.02 0 6.26-.33a2 2 0 0 0 1.41-1.42C16 10.55 16 8 16 8s0-2.55-.33-3.8zM6.4 10.4V5.6L10.56 8 6.4 10.4z"/></svg>YouTube<span class="tag-soon">Soon</span></a>
+          <a class="btn" href="#cite">BibTeX</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="numbers" aria-label="Headline results">
+  <div class="wrap">
+    <div class="stat">
+      <div class="big"><span data-count="3.6" data-dec="1">3.6</span><small>×</small></div>
+      <div class="lbl">faster mapping than Gaussian-LIC2 on an RTX 3090</div>
+      <div class="ctx">56 min of recordings, mapped in 64 min by JetFast and in 3.8 h by Gaussian-LIC2.</div>
+    </div>
+    <div class="stat">
+      <div class="big"><span data-count="2.9" data-dec="1">2.9</span><small>×</small></div>
+      <div class="lbl">lower depth error than Gaussian-LIC2</div>
+      <div class="ctx">Geometric mean over 14 evaluations; up to 13× lower on KEB04.</div>
+    </div>
+    <div class="stat">
+      <div class="big"><span data-count="14" data-dec="0">14</span><small>/14</small></div>
+      <div class="lbl">evaluations with the best LPIPS and depth error</div>
+      <div class="ctx">Against Gaussian-LIC2, GS-LIVM, and GS-LIVO, with PSNR on par (mean difference 0.22 dB).</div>
+    </div>
+    <div class="stat">
+      <div class="big"><span data-count="14" data-dec="0">14</span><small>/14</small></div>
+      <div class="lbl">sequences mapped at the input rate on a Jetson AGX Orin</div>
+      <div class="ctx">GS-LIVO falls behind on 10. The ultrafast profile keeps up while leaving a third to half of the GPU free.</div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="onboard">
+  <div class="wrap">
+    <div class="spot-head">
+      <div>
+        <p class="kicker">Jetson AGX Orin 64 GB</p>
+        <h2>Onboard</h2>
+      </div>
+      <p class="claim">On a Jetson AGX Orin 64 GB, JetFast keeps up with the input on all 14 sequences. With a fifth to a quarter of the training iterations of the RTX 3090 run, its depth error stays close to that on the desktop. The ultrafast profile does the same while it leaves a third to half of the GPU to the other modules of the robot.</p>
+    </div>
+    <div class="fig">
+      <div class="legend big" style="margin-bottom:14px">
+        <span><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6" style="fill:var(--jf)"/></svg>RTX 3090, quality profile</span>
+        <span><svg viewBox="-8 -8 16 16" aria-hidden="true"><rect x="-5.5" y="-5.5" width="11" height="11" style="fill:var(--orin-fast)"/></svg>AGX Orin, fast profile</span>
+        <span><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0 -6.5 L6.5 5 L-6.5 5 Z" style="fill:var(--orin-ultra)"/></svg>AGX Orin, ultrafast profile</span>
+      </div>
+      <div id="orinPlot"></div>
+      <p class="cap">One row per sequence; hover a row for its values. GPU utilization is the mean over the online run on the AGX Orin. The RTX 3090 run trains a minimum number of iterations per keyframe, the AGX Orin as many as the input allows, so the rows compare the profiles, not the hardware. Iterations, Gaussians, and depth L1 on logarithmic axes. † Off-trajectory evaluations. Mean: over the 12 mapped sequences.</p>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="clock" data-nav="none">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <p class="kicker">RTX 3090</p>
+      <h2>Mapping time</h2>
+      <p class="claim">On an RTX 3090, JetFast maps each recording in about the time it took to record it. Gaussian-LIC2, the strongest baseline, takes up to 7 times as long.</p>
+    </div></div>
+    <div class="s-body">
+      <div class="fig">
+        <div class="fig-head">
+          <div class="legend">
+            <span><i class="sw sq" style="background:var(--ink);width:3px;height:14px;border-radius:0"></i>Sensor time</span>
+            <span><i class="sw sq jf"></i>JetFast</span>
+            <span><i class="sw sq gl"></i>Gaussian-LIC2</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="mono num" id="raceClock" style="font-weight:600;font-size:15px;min-width:9ch;text-align:right">0:00</span>
+            <button class="tool" id="racePlay" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Replay</button>
+          </div>
+        </div>
+        <div id="race"></div>
+        <p class="cap">Each row is one evaluation, played at 600× speed. A bar grows while the method is still mapping and stops when its map is final. <b>KEB04</b> and <b>BLE</b> are off-trajectory evaluations (rendered from views far from the mapped path). JetFast exceeds the sensor time on HKU1, HKU00, HKU01, and EIG2, where its quality profile enforces a minimum number of iterations per keyframe.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="abstract" data-nav="none">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <h2>Abstract</h2>
+    </div></div>
+    <div class="s-body">
+      <div class="abstract prose">
+        <p>Mobile robots need photorealistic, metrically accurate scene representations, built online on embedded hardware, as an explicit memory for any downstream application. While recent methods based on 3D Gaussian splatting show progress in photorealism, progress toward geometrically correct representations that run on edge compute has been limited.</p>
+        <p>JetFast is a fast LiDAR–RGB Gaussian splatting framework that incrementally builds such a representation from camera images and LiDAR point clouds. To cut the per-iteration cost of wide Gaussian footprints, it rasterizes Gaussians with a compact Epanechnikov kernel and a higher alpha cutoff. Each iteration then updates only the Gaussians in view and backpropagates only through the image sub-tiles they reach, so its cost follows the view, not the map. To resolve surfaces, JetFast aligns new Gaussians with the image structure and inserts them until each pixel holds enough Gaussians, not enough opacity.</p>
+        <p>Across nearly an hour of handheld, backpack, and legged-robot recordings from six datasets, JetFast maps 3.6 times faster than Gaussian-LIC2 on an RTX 3090, lowers the depth error by a factor of 2.9 on average, and attains the best perceptual similarity on all 14 sequences. On a Jetson AGX Orin, it keeps up with the sensor input on all 14 sequences.</p>
+      </div>
+      <ol class="contribs">
+        <li><span class="n">01</span><span><b>Epanechnikov rasterization with a higher alpha cutoff.</b> A compact kernel whose covariance matches the Gaussian, with a footprint that stays bounded for any cutoff.</span><a href="#m-kernel">Kernel ↓</a></li>
+        <li><span class="n">02</span><span><b>View-local optimization with sub-tile binning.</b> Each iteration differentiates and updates only the Gaussians in view; the backward pass runs on 8×8 px sub-tiles.</span><a href="#m-subtile">Sub-tiles ↓</a></li>
+        <li><span class="n">03</span><span><b>LiDAR–RGB insertion and growth control.</b> Gaussians are born at LiDAR returns, shaped by the image structure, and added until each pixel holds enough of them.</span><a href="#m-insert">Insertion ↓</a></li>
+        <li><span class="n">04</span><span><b>Validation on real robots.</b> 14 evaluations from six datasets, on an RTX 3090 and onboard a Jetson AGX Orin, including a wheeled-legged and a walking quadruped.</span><a href="#onboard">Onboard ↑</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="method">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <h2>Method</h2>
+      <p class="claim">Each keyframe adds Gaussians at its LiDAR returns. Between keyframes, the optimizer trains only the Gaussians in view, against the image and the LiDAR depth.</p>
+      <p class="btn-row" style="margin-top:18px"><button class="tool" id="openPipeline" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v1.6H3.6V7H2zm12 12H9v-1.6h3.4V9H14z" fill="currentColor"/></svg>Full pipeline figure</button></p>
+    </div></div>
+    <div class="s-body">
+      <div class="fig">
+        <div class="pipe" id="pipe"></div>
+        <p class="cap">Top: the four stages; numbers mark the contributions below. Bottom: what passes each step on PAL (RTX 3090, the reported run). Over the GPU memory budget, inactive keyframes and then least-recently-used chunks are paged to disk, and paged back in when a selected view needs them.</p>
+      </div>
+
+      <article class="block" id="m-kernel">
+        <div class="txt">
+          <div class="lead">
+            <span class="kicker">01&ensp;Rasterization</span>
+            <h3>Epanechnikov kernel, higher alpha cutoff</h3>
+            <p>3DGS draws each splat with a Gaussian profile and keeps every pixel down to an alpha of 1/255, so splats spread wide. JetFast uses the Epanechnikov profile <span class="mono">max(1&#8239;−&#8239;q/6,&#8239;0)</span>, which has the same covariance, and an alpha cutoff of 0.02. No splat reaches beyond <span class="mono">q&#8239;=&#8239;6</span>.</p>
+          </div>
+          <div class="fact"><strong>31–55&#8239;%</strong><span>less time per training iteration than with the kernel and cutoff of 3DGS (RTX 3090, six sequences), most of it from the cutoff</span></div>
+        </div>
+        <div class="viz">
+          <div class="viz-box">
+            <div id="kernelPlot"></div>
+            <div class="slider"><label for="kA">Peak opacity <span class="mono">a</span></label><input id="kA" type="range" min="0.05" max="1" step="0.01" value="0.9"><output id="kAo" for="kA">0.90</output></div>
+            <div class="ctrl-row" style="margin-top:10px"><span style="font-size:14px">Gaussian cutoff</span><div class="seg" id="kCut"><button type="button" aria-pressed="true" data-v="0.0039216">1/255 (3DGS)</button><button type="button" aria-pressed="false" data-v="0.02">0.02 (as JetFast)</button></div></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="block" id="m-subtile">
+        <div class="txt">
+          <div class="lead">
+            <span class="kicker">02&ensp;Training: backward pass</span>
+            <h3>Sub-tile binning</h3>
+            <p>Rasterizers bin each splat into the 16×16&#8239;px tiles it touches, and the backward pass visits every pixel of these tiles. JetFast bins splats into 8×8&#8239;px sub-tiles: the forward render stays bit-identical, and the backward pass skips most empty pixels.</p>
+          </div>
+          <div class="fact"><strong>−53&#8239;%</strong><span>backward-pass time on the AGX Orin, for 25&#8239;% more training iterations (22&#8239;% on the RTX 3090)</span></div>
+        </div>
+        <div class="viz">
+          <div class="viz-box">
+            <canvas class="viz" id="subtileCanvas" width="880" height="470" aria-label="Animation of the pixels the backward pass visits for one 16 by 16 tile and for four 8 by 8 sub-tiles"></canvas>
+            <div class="ctrl-row" style="margin-top:10px"><div class="seg" id="stMode"><button type="button" aria-pressed="false" data-v="16">16×16 px tile</button><button type="button" aria-pressed="true" data-v="8">8×8 px sub-tiles</button></div></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="block" id="m-viewlocal">
+        <div class="txt">
+          <div class="lead">
+            <span class="kicker">02&ensp;Training: update</span>
+            <h3>View-local optimization</h3>
+            <p>The map is kept in 10&#8239;m chunks. Each iteration gathers the Gaussians of the chunks in view, differentiates only those and runs Adam only on their entries, so its cost follows the view, not the map. GPU residency of the chunks is adapted from DiskChunGS.</p>
+          </div>
+          <div class="fact"><strong>11–21&#8239;%</strong><span>less time per iteration than dense gradients with dense or masked Adam (RTX 3090, CBD01 and OBS01)</span></div>
+        </div>
+        <div class="viz">
+          <div class="viz-box">
+            <canvas class="viz" id="mapCanvas" width="880" height="520" aria-label="Top-down view of the Pallets map with the Gaussians in view of the moving camera highlighted"></canvas>
+            <div class="ctrl-row" style="margin-top:10px;justify-content:space-between">
+              <span class="mono num" id="mapStat" style="font-weight:600;font-size:13.5px"></span>
+              <button class="tool" id="mapPause" type="button">Pause</button>
+            </div>
+          </div>
+          <p class="cap">Final map of PAL from above (a sample of its 1.90 M Gaussians) and the camera path of the robot. Blue: the Gaussians in a schematic view of 80° and 20&#8239;m; outlined: their chunks.</p>
+        </div>
+      </article>
+
+      <article class="block" id="m-insert">
+        <div class="txt">
+          <div class="lead">
+            <span class="kicker">03&ensp;Insertion</span>
+            <h3>LiDAR–RGB insertion and growth control</h3>
+            <p>New Gaussians start at sampled LiDAR returns, flat along the surface normal and stretched along the image structure. A pixel takes new Gaussians until a set number contribute to it (the contributor limit). An opacity threshold stops earlier, as soon as a few opaque Gaussians cover the pixel.</p>
+          </div>
+          <div class="fact"><strong>82–328&#8239;k</strong><span>Gaussians on CBD01 for contributor limits of 5 to 15; with an opacity threshold, below 207&#8239;k even at 0.999</span></div>
+        </div>
+        <div class="viz">
+          <div class="viz-box"><div id="growthPlot"></div></div>
+          <p class="cap">Map size and LPIPS on CBD01 (RTX 3090, mean of three runs), one point per setting. Large circle: JetFast.</p>
+        </div>
+      </article>
+
+      <article class="block" id="m-hit">
+        <div class="txt">
+          <div class="lead">
+            <span class="kicker">Supervision</span>
+            <h3>Hit-interval loss</h3>
+            <p>A depth loss fixes only the weighted mean depth along a ray, so Gaussians in front of and behind the surface can cancel out. The hit-interval loss pulls the compositing weight into a narrow interval around each LiDAR return.</p>
+          </div>
+          <div class="fact"><strong>−12&#8239;%</strong><span>depth error on CBD01 at unchanged PSNR and LPIPS; a ±0.05&#8239;m interval lowers it by a further 7&#8239;%</span></div>
+        </div>
+        <div class="viz">
+          <div class="viz-box"><div id="rayPlot"></div>
+            <div class="ctrl-row" style="margin-top:10px"><div class="seg" id="rayMode"><button type="button" aria-pressed="false" data-v="0">Depth loss only</button><button type="button" aria-pressed="true" data-v="1">With hit-interval loss</button></div></div>
+          </div>
+          <p class="cap">Compositing weight along one camera ray (schematic). Yellow: the interval ±δ around the LiDAR return.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="results">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <p class="kicker">RTX 3090</p>
+      <h2>Map quality</h2>
+      <p class="claim">On the held-out views of 14 evaluations, JetFast attains the lowest depth error and the lowest LPIPS against Gaussian-LIC2, GS-LIVM, and GS-LIVO. In PSNR and SSIM, JetFast and Gaussian-LIC2 are on par.</p>
+      <div class="legend col" style="margin-top:22px">
+        <span><i class="sw jf"></i>JetFast (JF)</span>
+        <span><i class="sw gl"></i>Gaussian-LIC2 (GL)</span>
+        <span><i class="sw lm"></i>GS-LIVM (LM)</span>
+        <span><i class="sw lo"></i>GS-LIVO (LO)</span>
+      </div>
+    </div></div>
+    <div class="s-body">
+      <div class="fig">
+        <div class="fig-head">
+          <h3>Metrics per evaluation</h3>
+          <div class="seg" id="metricSeg">
+            <button type="button" aria-pressed="true" data-v="lpips">LPIPS ↓</button>
+            <button type="button" aria-pressed="false" data-v="depth_l1">Depth L1 ↓</button>
+            <button type="button" aria-pressed="false" data-v="psnr">PSNR ↑</button>
+            <button type="button" aria-pressed="false" data-v="ssim">SSIM ↑</button>
+            <button type="button" aria-pressed="false" data-v="rtf">Mapping time ↓</button>
+            <button type="button" aria-pressed="false" data-v="gaussians">Gaussians ↓</button>
+          </div>
+        </div>
+        <div id="dots"></div>
+        <p class="cap" id="dotsCap"></p>
+      </div>
+
+      <div class="fig" id="compare">
+        <div class="fig-head">
+          <h3>Renders side by side</h3>
+          <span style="font-size:14px">Drag the divider. Every recording, with held-out, training and novel views.</span>
+        </div>
+        <div class="gal-ctrl">
+          <div class="chiprow" id="galSeq" role="group" aria-label="Recording"></div>
+          <div class="ctrl-row">
+            <div class="seg" id="galType" role="group" aria-label="View"></div>
+            <div class="seg" id="cmpLayer"><button type="button" aria-pressed="true" data-v="rgb">Image</button><button type="button" aria-pressed="false" data-v="depth">Depth</button><button type="button" aria-pressed="false" data-v="error">Depth error</button></div>
+            <div class="seg" id="cmpOther"><button type="button" aria-pressed="true" data-v="gl">vs GL</button><button type="button" aria-pressed="false" data-v="lm">vs LM</button><button type="button" aria-pressed="false" data-v="lo">vs LO</button><button type="button" aria-pressed="false" data-v="ref">vs Reference</button></div>
+          </div>
+        </div>
+        <div class="cmp">
+          <div class="cmp-stage" id="cmpStage" style="--x:50%" role="slider" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+            <img id="cmpB" alt="" loading="lazy" decoding="async">
+            <div class="over"><img id="cmpA" alt="" loading="lazy" decoding="async"></div>
+            <span class="tag l" id="cmpTagL"></span><span class="tag r" id="cmpTagR"></span>
+            <div class="handle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <p class="cmp-note" id="cmpNote"></p>
+          <div class="cbar" id="cmpBar"></div>
+          <div class="cmp-scores" id="cmpScores"></div>
+          <div class="thumbs" id="cmpThumbs"></div>
+        </div>
+        <p class="cap">Held-out: a camera image that neither JetFast nor Gaussian-LIC2 trained on. Training: a camera image that JetFast trained on (the line below the image says whether Gaussian-LIC2 did). Interpolated: midway between two training views and 0.5 m to the side. Raised: 1 m behind and 0.5 m above a training view, looking the same way. No camera image exists for the last two, so they have no scores. Paper view: a view shown in the paper, with GS-LIVO (final map) and GS-LIVM. Views other than the paper views are picked by eye among several candidates; the held-out and training candidates are frames on which both JetFast and Gaussian-LIC2 score better than their own median, with little sky and a sharp camera image. Scores: computed on the shown images with the evaluator of the paper, on its evaluation mask. Depth: rendered depth on a log colour scale (turbo). Depth error: absolute difference to the reference depth, 0 m (black) to 1 m (yellow). Light gray: no reference depth (sky, out of range). On TANKS and TRUCK, the Gaussian-LIC2 map is that of a second run with the same configuration.</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap" style="margin-top:64px">
+    <div class="fig">
+      <div class="fig-head"><h3>All numbers</h3><span style="font-size:14px">Click a column head to sort.<span class="only-narrow"> Swipe sideways for all columns.</span></span></div>
+      <div class="scroll-x"><table class="res" id="resTable"></table></div>
+      <p class="cap">Mean over the held-out views of each evaluation. <b>Bold</b>: best; <u>underlined</u>: second best. † Off-trajectory evaluations. Mapping time is the real-time factor: mapping time divided by sensor time. Shaded: JetFast.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="robot">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <p class="kicker">Unitree B2-W with Odin1</p>
+      <h2>Deployment</h2>
+      <p class="claim">A Unitree B2-W wheeled-legged quadruped carried the Odin1 sensor through three outdoor yards. Left: the robot during the recording. Right: the final JetFast map of the same recording, followed from behind the robot at the same moment, so that every stop and turn appears in both. Click a video to pause both.</p>
+    </div></div>
+    <div class="s-body" style="gap:22px">
+      <div class="seg" id="robotSeg" style="justify-self:start">
+        <button type="button" aria-pressed="true" data-v="pal"><b>PAL</b>&ensp;Pallets</button>
+        <button type="button" aria-pressed="false" data-v="tanks"><b>TANKS</b>&ensp;Tanks</button>
+        <button type="button" aria-pressed="false" data-v="truck"><b>TRUCK</b>&ensp;Truck</button>
+      </div>
+      <div class="pair">
+        <figure><video id="robotVid" muted loop playsinline preload="none"></video><figcaption><b>Robot</b><span id="robotCap"></span></figcaption></figure>
+        <figure><video id="flyVid" muted loop playsinline preload="none"></video><figcaption><b>Map</b><span id="flyCap"></span></figcaption></figure>
+      </div>
+      <div class="facts" id="robotFacts"></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="queue" data-nav="onboard">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <p class="kicker">Jetson AGX Orin 64 GB</p>
+      <h2>Input queue and GPU time</h2>
+      <p class="claim">On the AGX Orin, GS-LIVO falls behind on 10 of the 14 sequences, whereas JetFast finishes within 0.2 s of the last frame on every one. Each stage of a training iteration takes longer on the AGX Orin than on the RTX 3090.</p>
+    </div></div>
+    <div class="s-body">
+      <div class="fig">
+        <div class="fig-head"><h3>Frames still waiting when the stream ends</h3></div>
+        <div id="backlog"></div>
+        <p class="cap">Frames left in the input queue of each method at the end of the recording, on the AGX Orin. JetFast finishes within 0.2 s of the last frame on every sequence (real-time factor 1.000). GS-LIVO keeps up only on CBD03 and the three Odin1 sequences.</p>
+      </div>
+      <div class="fig">
+        <div class="fig-head"><h3>GPU time per iteration</h3></div>
+        <div id="stages"></div>
+        <p class="cap">GPU time of one training iteration on PAL, by stage. The AGX Orin has about a fifth of the CUDA cores of the RTX 3090; every stage takes longer, and the backward pass dominates on both.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="ablations">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <h2>Ablations</h2>
+      <p class="claim">Each component was switched off or swept on its own, with everything else fixed. Three runs per setting unless noted.</p>
+    </div></div>
+    <div class="s-body">
+      <div class="agrid">
+        <div class="fig"><h3>Kernel: time per iteration</h3><div id="abKernel"></div><p class="cap">Cutoff 0.02 for Epanechnikov, 1/255 for Gaussian; RTX 3090, one run per kernel. Most of the saving comes from the higher cutoff.</p></div>
+        <div class="fig"><h3>Sub-tile size</h3><div id="abSubtile"></div><p class="cap">GPU time per iteration on PAL (AGX Orin, same workload, one run per size; bold: JetFast). 4×4 px shortens the backward pass further, but binning and the forward pass grow.</p></div>
+        <div class="fig"><h3>Hit-interval half-width δ</h3><div id="abBand"></div><p class="cap">CBD01. Narrowing the interval to 0.05 m lowers the depth error at unchanged PSNR.</p></div>
+        <div class="fig"><h3>View-local against dense updates</h3><div id="abView"></div><p class="cap">Time per iteration relative to view-local. Dense gradients: a gradient for every resident Gaussian, Adam only where it is nonzero. Dense Adam: also steps all other resident Gaussians, as in 3DGS.</p></div>
+        <div class="fig"><h3>Metric terms</h3><div id="abTerms"></div><p class="cap">Without the hit-interval loss, the depth loss, or both. One run for each setting without the depth loss.</p></div>
+        <div class="fig"><h3>Scale limit</h3><div id="abCap"></div><p class="cap">CBD01. The limit caps how large a Gaussian may grow; a lower limit trades PSNR for depth accuracy (bold: JetFast).</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="data">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <p class="kicker">56 min, 3.2 km, 14 evaluations</p>
+      <h2>Datasets</h2>
+      <p class="claim">Handheld rigs (FAST-LIVO, FAST-LIVO2, R3LIVE), a backpack (Oxford Spires), a walking quadruped (GrandTour, ANYmal), and a wheeled-legged quadruped (Odin1 on a Unitree B2-W, in-house). Four LiDAR types, from 32-beam mechanical to solid-state dToF.</p>
+    </div></div>
+    <div class="s-body">
+      <div class="robotfig">
+        <img src="media/b2w.webp" alt="Unitree B2-W wheeled-legged robot with the Odin1 sensor on top, during the Pallets recording" loading="lazy" decoding="async" width="720" height="905">
+        <div class="prose">
+          <h3 style="margin-bottom:10px">Odin1 on a Unitree B2-W</h3>
+          <p>The three in-house recordings (TANKS, PAL, TRUCK) come from an Odin1 sensor head (SPAD dToF LiDAR and 1600×1296 camera) on a Unitree B2-W. The robot turns in short, sharp bursts: its 95th-percentile angular rate is 4.6 to 5.4 times its median, against 2.2 to 4.0 for the person-carried recordings. It also sees the scene from closer, with a median reference depth of 2.1 to 2.3 m against 3.9 to 11.6 m.</p>
+        </div>
+      </div>
+      <div class="fig">
+        <div class="fig-head"><h3>Trajectories, seen from above</h3><div class="legend"><span><i class="sw" style="background:var(--ink);width:8px;height:8px"></i>Start</span><span><i class="sw sq" style="border:1.5px solid var(--ink);background:transparent;width:9px;height:9px"></i>End</span><span><i class="sw sq" style="background:var(--lidar);width:14px;height:3px"></i>Off-trajectory views</span></div></div>
+        <div class="tracks" id="tracks"></div>
+        <p class="cap">Camera paths of the 14 evaluations, each with its own scale bar. Opt./test: frames used for mapping and held-out frames scored.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="cite">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <h2>Citation</h2>
+    </div></div>
+    <div class="s-body" style="gap:28px">
+      <div class="fig">
+        <div class="fig-head end"><span></span><button class="tool" id="copyBib" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5h8v10H5zM3 4.5v10h8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Copy</span></button></div>
+<pre class="bib" id="bib">@misc{tuna2026jetfast,
+  title  = {{JetFast}: Online {LiDAR}--{RGB} {Gaussian} Mapping
+            for Embedded Mobile Robotics},
+  author = {Tuna, Turcan and Irving, Elliot and Wilder-Smith, Maximum
+            and Patil, Vaishakh and Carlone, Luca and Hutter, Marco
+            and Schmid, Lukas Rosenberger and Cadena, Cesar},
+  year   = {2026}
+}</pre>
+      </div>
+      <div class="prose" style="font-size:15.5px">
+        <h3 style="margin-bottom:8px">Acknowledgements</h3>
+        <p>The authors thank the authors of Gaussian-LIC2, GS-LIVM, and GS-LIVO for releasing their code, which made the comparison of this work possible. This research was supported by the Swiss National Science Foundation (SNSF) as part of project No. 227617.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>JetFast, Robotic Systems Lab ETH Zürich, MIT LIDS, UTN</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+<div class="lb" id="lightbox" hidden><img src="" alt="Pipeline of JetFast, Figure 2 of the paper"><button class="btn primary" type="button" id="lbClose">Close</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -21,6 +21,7 @@ Open <http://localhost:8080>. No package installation or site build is required.
 - Generated publication pages and BibTeX: `publication/<name>/`; new pages use `templates/publication.html`.
 - CV source: `uploads/resume.tex`; downloadable CV and historical project portfolio: `uploads/`.
 - Domain configuration: `CNAME`.
+- JetFast project page (`/jetfast/`): generated from its page sources by their `tools/export_personal.py`; edit the sources, not `jetfast/`.
 
 After editing homepage text, publication data, or adding/removing a page:
 
