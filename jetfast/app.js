@@ -139,7 +139,7 @@
       // ---- counts
       const groups = [
         { t: "Input: frames", rows: [["accepted", P.frames], [`keyframes (every ${ord(P.keyframe_interval)})`, P.keyframes]], note: `The other ${fmtInt(P.held_out)} are held out; only their scans are used.` },
-        { t: "Insertion: LiDAR returns passing", rows: [["in view and in range", P.returns], ["detail sampling", P.sampled], ["normal test", P.normal_ok], [`contributor limit (${P.contributor_limit})`, P.inserted]] },
+        { t: "Insertion: LiDAR returns passing", rows: [["in view and in range", P.returns], ["detail sampling", P.sampled], ["normal test", P.normal_ok], [`contribution limit (${P.contributor_limit})`, P.contributor_ok], ["necessity criterion", P.need_ok]] },
         { t: "Map: Gaussians", rows: [["inserted", P.inserted], ["after pruning", P.final]] },
         { t: "Each iteration: Gaussians (mean)", rows: [["GPU-resident", P.resident], ["in the chunks in view", P.in_view], ["visible, updated", P.visible]] },
         { t: "GPU memory", rows: [["budget", P.gpu_budget_gib, P.gpu_budget_gib.toFixed(1) + " GiB"], ["peak use", P.gpu_peak_gib, P.gpu_peak_gib.toFixed(1) + " GiB"]], note: P.paged_out ? "" : "Nothing was paged to disk." },
@@ -183,8 +183,8 @@
       }
       // insertion: returns pass three tests; the survivors become Gaussians flat along the normal and stretched along the image edge
       {
-        const a = area(Bk.ins), gx = [0.3, 0.52, 0.74].map((f) => a.x + f * a.w), rng = d3.randomLcg(11);
-        const lanes = [[a.x + 2, gx[0] - 6, 13], [gx[0] + 6, gx[1] - 6, 8], [gx[1] + 6, gx[2] - 6, 8], [gx[2] + 6, a.x + a.w * 0.8, 0]];
+        const a = area(Bk.ins), gx = [0.22, 0.4, 0.58, 0.76].map((f) => a.x + f * a.w), rng = d3.randomLcg(11);
+        const lanes = [[a.x + 2, gx[0] - 6, 12], [gx[0] + 6, gx[1] - 6, 8], [gx[1] + 6, gx[2] - 6, 8], [gx[2] + 6, gx[3] - 6, 4], [gx[3] + 6, a.x + a.w * 0.8, 0]];
         lanes.forEach(([x0, x1, k]) => { for (let i = 0; i < k; i++) s.append("circle").attr("cx", x0 + rng() * (x1 - x0)).attr("cy", a.y + 4 + rng() * (a.h - 8)).attr("r", 1.8).style("fill", "var(--lidar)"); });
         gx.forEach((x) => s.append("line").attr("x1", x).attr("x2", x).attr("y1", a.y - 2).attr("y2", a.y + a.h + 2).style("stroke", "var(--ink)").attr("stroke-width", 1.4).attr("stroke-dasharray", "3 3"));
         [[0.25, -25], [0.55, 15], [0.82, -5]].forEach(([f, ang]) => {
@@ -420,14 +420,19 @@
       ssim: { lab: "SSIM", log: false, dec: 3, get: (e, m) => e.means[m].ssim, best: "max" },
       rtf: { lab: "Mapping time / sensor time (log scale)", log: true, dec: 2, get: (e, m) => e.rtf[m], best: "min" },
       gaussians: { lab: "Gaussians in the final map (log scale)", log: true, dec: 0, get: (e, m) => e.gaussians[m], best: "min" },
+      memory: { lab: "Peak GPU + host memory (GiB, log scale)", log: true, dec: 1, get: (e, m) => (e.memory_gib || {})[m], best: "min" },
     };
     const caps = {
       lpips: () => `JetFast has the lowest LPIPS on all ${E.length} evaluations.`,
       depth_l1: () => `JetFast has the lowest depth error on all ${E.length} evaluations; Gaussian-LIC2's error is ${D.totals.depth_ratio_geomean.toFixed(1)} times as large on average (geometric mean).`,
-      psnr: () => `JetFast and Gaussian-LIC2 are on par: JetFast has the higher PSNR on ${D.best_counts.psnr.jf}, Gaussian-LIC2 on ${D.best_counts.psnr.gl} evaluations; the mean difference is ${D.totals.psnr_mean_difference_jf_minus_gl.toFixed(2)} dB.`,
-      ssim: () => `Gaussian-LIC2 has the higher SSIM on ${D.best_counts.ssim.gl} evaluations, JetFast on ${D.best_counts.ssim.jf}.`,
-      rtf: () => `A factor of 1 means the map is final when the recording ends. JetFast stays at 1.0 except where its quality profile enforces a minimum number of iterations per keyframe. GS-LIVO and GS-LIVM factors include their playback harness.`,
-      gaussians: () => `Gaussians in the final map. GS-LIVO keeps the smallest map on 12 of 14 evaluations; Gaussian-LIC2 keeps 1.1 to 4.5 times as many Gaussians as JetFast.`,
+      psnr: () => `JetFast and Gaussian-LIC2 are on par: JetFast has the higher PSNR on ${D.best_counts.psnr.jf}, Gaussian-LIC2 on ${D.best_counts.psnr.gl} evaluations; the median difference is ${D.totals.psnr_median_difference_jf_minus_gl.toFixed(2)} dB.`,
+      ssim: () => { const r = (v) => +v.toFixed(3), j = E.filter((e) => r(e.means.jf.ssim) > r(e.means.gl.ssim)).length, g = E.filter((e) => r(e.means.gl.ssim) > r(e.means.jf.ssim)).length, t = E.filter((e) => r(e.means.gl.ssim) === r(e.means.jf.ssim));
+        return `JetFast has the higher SSIM on ${j} evaluations, Gaussian-LIC2 on ${g}${t.length ? `; tied on ${t.map((e) => e.code).join(" and ")}` : ""}.`; },
+      rtf: () => `A factor of 1 means the map is final when the recording ends. JetFast finishes at the end of every recording (factor ${d3.max(E, (e) => e.rtf.jf).toFixed(3)} at most). GS-LIVO and GS-LIVM factors include their playback harness.`,
+      gaussians: () => { const r = E.map((e) => e.gaussians.gl / e.gaussians.jf), nlo = E.filter((e) => d3.least(METHODS.filter((m) => e.gaussians[m]), (m) => e.gaussians[m]) === "lo").length;
+        return `Gaussians in the final map. GS-LIVO keeps the smallest map on ${nlo} of the ${E.length} evaluations, at a far higher depth error; Gaussian-LIC2 keeps ${d3.min(r).toFixed(1)} to ${d3.max(r).toFixed(1)} times as many Gaussians as JetFast.`; },
+      memory: () => { const j = E.map((e) => e.memory_gib.jf), g = E.map((e) => e.memory_gib.gl);
+        return `Peak GPU memory plus peak host memory of the mapping process: JetFast ${d3.min(j).toFixed(1)} to ${d3.max(j).toFixed(1)} GiB, Gaussian-LIC2 ${d3.min(g).toFixed(1)} to ${d3.max(g).toFixed(1)} GiB. Both GPU peaks are memory reserved by the PyTorch allocator, not the memory strictly required.`; },
     };
     let metric = "lpips", api = null;
     const draw = (w, animate) => {
@@ -468,7 +473,7 @@
         cap.textContent = caps[metric]();
       };
       const sp_lab = () => spec[metric].lab.replace(/ \(.*\)/, "").replace(" (m, log scale)", "");
-      const fmtv = (d) => (metric === "gaussians" ? fmtInt(d.v) : metric === "depth_l1" ? d.v.toFixed(3) + " m" : metric === "rtf" ? d.v.toFixed(2) : d.v.toFixed(spec[metric].dec));
+      const fmtv = (d) => (metric === "gaussians" ? fmtInt(d.v) : metric === "depth_l1" ? d.v.toFixed(3) + " m" : metric === "rtf" ? d.v.toFixed(2) : metric === "memory" ? d.v.toFixed(1) + " GiB" : d.v.toFixed(spec[metric].dec));
       update(0);
       if (animate && !reduce) whenVisible(el, () => { gDots.selectAll("circle").attr("cx", left); update(900); }, 0.2);
       api = update;
@@ -480,14 +485,21 @@
   /* ------------------------------------------------------------ results: table */
   function table(D) {
     const E = D.evaluations, el = $("#resTable");
+    {   // run counts of the means (9 Dec 2026: every method three runs on the RTX 3090)
+      const words = ["", "one", "two", "three"], ms = [["jf", "JetFast"], ["gl", "Gaussian-LIC2"], ["lo", "GS-LIVO"], ["lm", "GS-LIVM"]];
+      const n = ms.map(([m]) => d3.min(E.map((e) => (e.n_runs || {})[m] || 1)));
+      $("#runNote").textContent = n.every((v) => v === n[0]) ? `, each the mean of ${words[n[0]]} runs`
+        : "; " + ms.map(([, name], i) => `${name}: mean of ${words[n[i]]} runs`).join(", ");
+    }
     const cols = [
       { g: "LPIPS ↓", k: "lpips", dec: 3, best: "min", ms: METHODS },
       { g: "Depth L1 (m) ↓", k: "depth_l1", dec: 3, best: "min", ms: METHODS },
       { g: "PSNR (dB) ↑", k: "psnr", dec: 2, best: "max", ms: METHODS },
       { g: "SSIM ↑", k: "ssim", dec: 3, best: "max", ms: METHODS },
-      { g: "Mapping time / sensor time", k: "rtf", dec: 2, best: "none", ms: ["jf", "gl"] },
+      { g: "Mapping time / sensor time ↓", k: "rtf", dec: 2, best: "min", ms: ["jf", "gl"] },
+      { g: "Memory (GiB) ↓", k: "memory", dec: 1, best: "min", ms: ["jf", "gl"] },
     ];
-    const val = (e, c, m) => (c.k === "rtf" ? e.rtf[m] : e.means[m][c.k]);
+    const val = (e, c, m) => (c.k === "rtf" ? e.rtf[m] : c.k === "memory" ? e.memory_gib[m] : e.means[m][c.k]);
     let sortKey = null, asc = true;
     const render = () => {
       let rows = E.slice();
@@ -646,7 +658,7 @@
           .attr(dash ? "x" : "cx", (d) => x(d.g) - (dash ? 5 : 0)).attr(dash ? "y" : "cy", (d) => y(d.v) - (dash ? 5 : 0))
           .attr("r", (d) => (d.full ? 7 : 5)).attr("width", 10).attr("height", 10)
           .style("fill", (d) => (dash ? "var(--paper)" : col)).style("stroke", dash ? "var(--ink)" : d3.color("white")).attr("stroke-width", dash ? 2 : 1.5)
-          .on("pointermove", (ev, d) => showTip(`<b>${dash ? "Opacity threshold " : "Contributor limit "}${d.lab}</b><br>${fmtInt(d.g)} Gaussians<br>LPIPS ${d.v.toFixed(4)}`, ev)).on("pointerleave", hideTip);
+          .on("pointermove", (ev, d) => showTip(`<b>${dash ? "Opacity threshold " : "Contribution limit "}${d.lab}</b><br>${fmtInt(d.g)} Gaussians<br>LPIPS ${d.v.toFixed(4)}`, ev)).on("pointerleave", hideTip);
         s.selectAll(null).data(data).enter().append("text").attr("x", (d) => x(d.g) + (dash ? 9 : 0)).attr("y", (d) => y(d.v) + (dash ? 16 : -13)).attr("text-anchor", dash ? "start" : "middle")
           .text((d) => d.lab).style("font", `${dash ? 500 : 600} 12px var(--mono)`);
       };
@@ -654,7 +666,7 @@
       draw(nm, "var(--jf)");
       const lg = s.append("g").attr("transform", narrow ? `translate(${m.l - 40},${h - 30})` : `translate(${w - m.r - 236},${h - m.b - 46})`);
       lg.append("circle").attr("r", 5).attr("cx", 6).style("fill", "var(--jf)"); const lt = lg.append("text").attr("x", 18).attr("y", 4).style("font", "500 12px var(--text)");
-      lt.append("tspan").text("Contributor limit n"); lt.append("tspan").attr("dy", 3).style("font-size", "9px").text("max"); lt.append("tspan").attr("dy", -3).text(" (JetFast: 11)");
+      lt.append("tspan").text("Contribution limit n"); lt.append("tspan").attr("dy", 3).style("font-size", "9px").text("max"); lt.append("tspan").attr("dy", -3).text(" (JetFast: 11)");
       lg.append("rect").attr("x", 1).attr("y", 13).attr("width", 10).attr("height", 10).style("fill", "var(--paper)").style("stroke", "var(--ink)").attr("stroke-width", 2); lg.append("text").attr("x", 18).attr("y", 22).text("Accumulated-opacity threshold").style("font", "500 12px var(--text)");
     });
   }
@@ -806,7 +818,7 @@
       fv.src = `media/map_${k}.mp4`; fv.poster = `media/map_${k}_poster.webp`;
       rv.currentTime = 0; fv.currentTime = 0;
       $("#robotCap").textContent = `${e.code}: 18 s of the recording, filmed by a person walking along.`;
-      $("#flyCap").textContent = `The same 18 s in the final map of JetFast (${(e.gaussians.jf / 1e6).toFixed(2)} M Gaussians), seen from 3.5 m behind and 1.5 m above the robot. Yellow: the path driven so far.`;
+      $("#flyCap").textContent = `The same 18 s in the final map of JetFast (${((MM[K[k]] || e.gaussians.jf) / 1e6).toFixed(2)} M Gaussians), seen from 3.5 m behind and 1.5 m above the robot. Yellow: the path driven so far.`;
       facts.innerHTML = [[fmtMin(e.span_s / 60), "recording"], [`${Math.round(e.length_m)} m`, "path length"], [`${e.rtf.jf.toFixed(2)} vs ${e.rtf.gl.toFixed(2)}`, "mapping time / sensor time, JetFast vs Gaussian-LIC2"], [`${e.means.jf.depth_l1.toFixed(2)} vs ${e.means.gl.depth_l1.toFixed(2)} m`, "depth L1, JetFast vs Gaussian-LIC2"]]
         .map(([a, b]) => `<div><strong>${a}</strong><span>${b}</span></div>`).join("");
       if (visible) play();
@@ -827,7 +839,7 @@
     const sty = { rtx: { c: "var(--jf)", sym: d3.symbolCircle }, fast: { c: "var(--orin-fast)", sym: d3.symbolSquare }, ultrafast: { c: "var(--orin-ultra)", sym: d3.symbolTriangle } };
     const PAN = {
       gpu: { t: "GPU utilization", sub: "%, AGX Orin only", nsub: "%, AGX Orin only", series: ["fast", "ultrafast"], dom: [0, 100], ticks: [0, 25, 50, 75, 100], f: (v) => v.toFixed(0) + " %" },
-      updates: { t: "Training iterations", sub: "thousands, log scale", nsub: "thousands, log", log: true, scale: 1e-3, dom: [8, 200], ticks: [10, 20, 50, 100], f: (v) => (v / 1e3).toFixed(1) + " k" },
+      updates: { t: "Training iterations", sub: "thousands, log scale", nsub: "thousands, log", log: true, scale: 1e-3, dom: [8, 300], ticks: [10, 30, 100, 300], f: (v) => (v / 1e3).toFixed(1) + " k" },
       gaussians: { t: "Gaussians in the map", sub: "millions, log scale", nsub: "millions, log", log: true, scale: 1e-6, dom: [0.1, 8], ticks: [0.1, 0.3, 1, 3], f: (v) => (v / 1e6).toFixed(2) + " M" },
       lpips: { t: "LPIPS", sub: "lower is better", f: (v) => v.toFixed(3) },
       depth_l1: { t: "Depth L1 error", sub: "m, log scale, lower is better", nsub: "m, lower is better", log: true, ticks: [0.05, 0.1, 0.2, 0.5, 1, 2], f: (v) => v.toFixed(3) + " m" },
@@ -891,7 +903,7 @@
             .on("pointermove", (ev) => {
               hl.style("opacity", 1).selectAll("rect").attr("y", by + ry(i)).attr("height", rh(i));
               const lines2 = Object.entries(PAN).map(([kk, q]) => `${q.t}: ${(q.series || S).map((p) => `<b>${q.f(val(e, p, kk))}</b>`).join(" / ")}`);
-              showTip(`<b>${e.code}</b>${e.kind === "mean" ? " (12 mapped sequences)" : ""}<br>RTX 3090 / fast / ultrafast<br>${lines2.join("<br>").replace("GPU utilization: ", "GPU utilization, fast / ultrafast: ")}`, ev);
+              showTip(`<b>${e.code}</b>${e.kind === "mean" ? " (12 mapped sequences)" : ""}<br>RTX 3090 / AGX Orin / AGX Orin ultrafast<br>${lines2.join("<br>").replace("GPU utilization: ", "GPU utilization, AGX Orin / ultrafast: ")}`, ev);
             }).on("pointerleave", () => { hl.style("opacity", 0); hideTip(); });
         });
       });
@@ -914,11 +926,11 @@
       const g = s.selectAll(null).data(E).enter().append("g").attr("transform", (d, i) => `translate(0,${top + i * rowH})`);
       g.append("text").attr("y", rowH / 2 + 4.5).text((d) => d.code + (d.kind === "mapped" ? "" : " †")).style("font", "600 12.5px var(--mono)");
       const b = g.append("rect").attr("x", left).attr("y", 4).attr("height", rowH - 8).style("fill", "var(--lo)").attr("width", (d) => x(d.orin.lo.queued) - left);
-      g.append("text").attr("x", (d) => x(d.orin.lo.queued) + 6).attr("y", rowH / 2 + 4.5).text((d) => (d.orin.lo.queued ? fmtInt(d.orin.lo.queued) : "0, keeps up")).style("font", "500 12px var(--mono)");
+      g.append("text").attr("x", (d) => x(d.orin.lo.queued) + 6).attr("y", rowH / 2 + 4.5).text((d) => (d.orin.lo.queued ? fmtInt(d.orin.lo.queued) : "0, no backlog")).style("font", "500 12px var(--mono)");
       g.append("path").attr("d", d3.symbol(d3.symbolCircle, 50)()).attr("transform", `translate(${left},${rowH / 2})`).style("fill", "var(--jf)").style("stroke", "var(--paper)");
       const lg = s.append("g").attr("transform", `translate(0,6)`);
       lg.append("rect").attr("width", 12).attr("height", 12).style("fill", "var(--lo)"); lg.append("text").attr("x", 18).attr("y", 10).text("GS-LIVO, frames queued").style("font", "500 12px var(--text)");
-      lg.append("circle").attr("cx", 6).attr("cy", 25).attr("r", 5).style("fill", "var(--jf)"); lg.append("text").attr("x", 18).attr("y", 29).text("JetFast, 0 on every sequence").style("font", "500 12px var(--text)");
+      lg.append("circle").attr("cx", 6).attr("cy", 25).attr("r", 5).style("fill", "var(--jf)"); lg.append("text").attr("x", 18).attr("y", 29).text("JetFast, done within 0.1 s of the last frame").style("font", "500 12px var(--text)");
       if (animate && !reduce) whenVisible(el, () => b.attr("width", 0).transition().duration(1100).delay((d, i) => i * 40).attr("width", (d) => x(d.orin.lo.queued) - left), 0.15);
     });
   }
@@ -927,10 +939,12 @@
     const el = $("#stages"), R = D.runtime;
     const ST = ["Gather", "Forward", "Backward", "Adam"], tint = ["#cfe6f4", "#7fbde2", "#0072B2", "#00466e"], ink = ["#000", "#000", "#fff", "#fff"];
     mount(el, (w, animate) => {
-      const narrow = w < 560, left = narrow ? 78 : 96, right = narrow ? 70 : 150, h = 150;
+      const narrow = w < 560, left = narrow ? 78 : 96, right = narrow ? 70 : 150, h = 176;
       const s = svg(el, w, h);
       const x = d3.scaleLinear().domain([0, R.orin.ms_per_iteration * 1.02]).range([left, w - right]);
-      s.append("g").attr("class", "axis tick").attr("transform", `translate(0,${h - 30})`).call(d3.axisBottom(x).ticks(narrow ? 4 : 7).tickFormat((d) => d + " ms").tickSizeOuter(0));
+      s.append("g").attr("class", "axis tick").attr("transform", `translate(0,${h - 56})`).call(d3.axisBottom(x).ticks(narrow ? 4 : 7).tickFormat((d) => d + " ms").tickSizeOuter(0));
+      { let lx = 0; ST.forEach((q, i) => { const g = s.append("g").attr("transform", `translate(${lx},${h - 8})`); g.append("rect").attr("y", -10).attr("width", 11).attr("height", 11).style("fill", tint[i]).style("stroke", "var(--ink)").attr("stroke-width", 0.6);
+        const t = g.append("text").attr("x", 16).text(q).style("font", "500 12px var(--text)"); lx += 16 + t.node().getComputedTextLength() + 18; }); }
       [["rtx3090", "RTX 3090"], ["orin", "AGX Orin"]].forEach(([k, n], j) => {
         const y0 = 8 + j * 52, r = R[k]; let acc = 0;
         s.append("text").attr("x", 0).attr("y", y0 + 22).text(n).style("font", "600 13px var(--mono)");
@@ -941,7 +955,7 @@
           const rect = s.append("rect").attr("x", rx).attr("y", y0).attr("height", 34).attr("width", rw).style("fill", tint[i]).style("stroke", "var(--paper)");
           rect.on("pointermove", (ev) => showTip(`<b>${n}</b> ${q}<br>${r.stage_gpu_ms[q].toFixed(2)} ms GPU time (${Math.round(100 * r.stage_share[q])} %)`, ev)).on("pointerleave", hideTip);
           if (animate && !reduce) whenVisible(el, () => rect.attr("width", 0).transition().duration(700).delay(i * 160 + j * 400).attr("width", rw), 0.15);
-          if (rw > 54) s.append("text").attr("x", rx + 6).attr("y", y0 + 21).text(narrow ? q.slice(0, 4) : q).style("font", "600 12px var(--mono)").style("fill", ink[i]).style("pointer-events", "none");
+          if (rw > q.length * 7.6 + 12) s.append("text").attr("x", rx + 6).attr("y", y0 + 21).text(q).style("font", "600 12px var(--mono)").style("fill", ink[i]).style("pointer-events", "none");
         });
         s.append("text").attr("x", x(tot) + 8).attr("y", y0 + 15).text(`${tot.toFixed(1)} ms`).style("font", "600 13px var(--mono)");
         s.append("text").attr("x", x(tot) + 8).attr("y", y0 + 31).text(`${Math.round(r.iterations_per_s)} it/s`).style("font", "500 12px var(--mono)");
@@ -955,7 +969,7 @@
     // the two charts of a row sit on one line), and one legend line at the bottom of every chart.
     const AB = { left: 104, axis: 28, leg: 26 }, H1 = 236, H2 = 300, H3 = 196;
     const plotH = (H) => H - AB.axis - AB.leg;
-    const label = (s, y, t, bold) => s.append("text").attr("y", y + 4.5).text(t).style("font", `${bold ? 700 : 600} 12.5px var(--mono)`);
+    const label = (s, y, t, bold) => s.append("text").attr("y", y + 4.5).text(t).style("font", `${bold ? 800 : 400} 12.5px var(--mono)`);
     const xAxis = (s, x, P, f) => s.append("g").attr("class", "axis tick").attr("transform", `translate(0,${P + 4})`).call(f(d3.axisBottom(x)).tickSizeOuter(0));
     const vgrid = (s, x, P, f) => s.append("g").attr("class", "grid").call(f(d3.axisBottom(x)).tickSize(P).tickFormat("")).select(".domain").remove();
     const legend = (s, H, items) => {   // items: [glyph or null, text, x or undefined]
@@ -970,6 +984,7 @@
     };
     const gDot = (c) => (g) => g.append("circle").attr("cx", 5).attr("cy", -4).attr("r", 5).style("fill", c);
     const gRing = (c) => (g) => g.append("circle").attr("cx", 5).attr("cy", -4).attr("r", 4.5).style("fill", "var(--paper)").style("stroke", c).attr("stroke-width", 2);
+    const gBig = (g) => g.append("circle").attr("cx", 6).attr("cy", -4).attr("r", 6).style("fill", "var(--jf)").style("stroke", "var(--ink)").attr("stroke-width", 2);
     const gSq = (c) => (g) => g.append("rect").attr("y", -9).attr("width", 10).attr("height", 10).style("fill", c);
     const gDash = (g) => g.append("line").attr("x2", 12).attr("y1", -4).attr("y2", -4).style("stroke", "var(--ink)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 3");
     const ms = (w) => (a) => a.ticks(w < 440 ? 3 : 5).tickFormat((d) => d + " ms");
@@ -980,7 +995,7 @@
       const H = H1, P = plotH(H), rowH = P / K.length, right = 58;
       const s = svg($("#abKernel"), w, H);
       const x = d3.scaleLinear().domain([0, 9.5]).range([AB.left, w - right]);
-      vgrid(s, x, P, (a) => a.ticks(w < 440 ? 3 : 5)); xAxis(s, x, P, ms(w));
+      vgrid(s, x, P, (a) => a.tickValues(w < 440 ? [0, 4, 8] : [0, 2, 4, 6, 8])); xAxis(s, x, P, (a) => a.tickValues(w < 440 ? [0, 4, 8] : [0, 2, 4, 6, 8]).tickFormat((d) => d + " ms"));
       const g = s.selectAll(null).data(K).enter().append("g").attr("transform", (d, i) => `translate(0,${i * rowH + rowH / 2})`);
       g.append("text").attr("y", 4.5).text((d) => d.code).style("font", "600 12.5px var(--mono)");
       const ln = g.append("line").attr("x1", (d) => x(d.iteration_ms[0])).attr("x2", (d) => x(d.iteration_ms[1])).style("stroke", "var(--ink)").attr("stroke-width", 1.5);
@@ -993,11 +1008,11 @@
 
     // sub-tile size: GPU time per iteration by stage
     const SS = D.subtile_size.kernel_ms_per_iteration;
-    const parts = [["binning", "Binning", "#cfe6f4"], ["forward", "Forward", "#7fbde2"], ["backward", "Backward", "#0072B2"]];
+    const parts = [["binning", "Binning", "#cfe6f4"], ["forward", "Forward", "#7fbde2"], ["backward", "Backward", "#0072B2"], ["other", "Other", "#d6d6d6"]];
     mount($("#abSubtile"), (w, animate) => {
       const H = H1, P = plotH(H), rowH = P / 3, right = 58, bh = 30;
       const s = svg($("#abSubtile"), w, H);
-      const x = d3.scaleLinear().domain([0, 10.5]).range([AB.left, w - right]);
+      const x = d3.scaleLinear().domain([0, 21]).range([AB.left, w - right]);
       vgrid(s, x, P, (a) => a.ticks(w < 440 ? 3 : 5)); xAxis(s, x, P, ms(w));
       ["16", "8", "4"].forEach((k, j) => {
         let acc = 0; const yc = j * rowH + rowH / 2;
@@ -1010,30 +1025,6 @@
         s.append("text").attr("x", x(acc) + 6).attr("y", yc + 4.5).text(`${acc.toFixed(1)} ms`).style("font", "600 12px var(--mono)");
       });
       legend(s, H, parts.map(([, n, c]) => [gSq(c), n]));
-    });
-
-    // hit-interval half-width: depth error and PSNR
-    const Lo = D.loss;
-    const sweep = [["band0025", 0.025], ["band005", 0.05], ["band010", 0.10], ["full", 0.15], ["band030", 0.30], ["band060", 0.60]].map(([k, d]) => ({ d, dep: Lo[k].depth_l1, psnr: Lo[k].psnr, full: k === "full" }));
-    mount($("#abBand"), (w, animate) => {
-      const H = H2, P = plotH(H), right = 16, split = P * 0.56;
-      const s = svg($("#abBand"), w, H);
-      const x = d3.scaleLog().domain([0.02, 0.75]).range([AB.left, w - right]);
-      const y1 = d3.scaleLinear().domain([0.065, 0.088]).range([split - 14, 24]), y2 = d3.scaleLinear().domain([25.95, 26.25]).range([P - 10, split + 30]);
-      xAxis(s, x, P, (a) => a.tickValues([0.025, 0.05, 0.1, 0.3, 0.6]).tickFormat((d) => (d === 0.6 ? "0.6 m" : String(d))));
-      s.append("g").attr("class", "axis tick").attr("transform", `translate(${AB.left},0)`).call(d3.axisLeft(y1).tickValues([0.07, 0.08]).tickFormat(d3.format(".2f")).tickSizeOuter(0));
-      s.append("g").attr("class", "axis tick").attr("transform", `translate(${AB.left},0)`).call(d3.axisLeft(y2).tickValues([26.0, 26.2]).tickFormat(d3.format(".1f")).tickSizeOuter(0));
-      s.append("text").attr("y", 12).text("Depth L1 (m) ↓").style("font", "600 12px var(--mono)");
-      s.append("text").attr("y", split + 18).text("PSNR (dB) ↑").style("font", "600 12px var(--mono)");
-      s.append("line").attr("x1", AB.left).attr("x2", w - right).attr("y1", y1(Lo.nohit.depth_l1)).attr("y2", y1(Lo.nohit.depth_l1)).style("stroke", "var(--ink)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 3");
-      [[y1, "dep"], [y2, "psnr"]].forEach(([yy, k]) => {
-        const p = s.append("path").datum(sweep).attr("d", d3.line().x((d) => x(d.d)).y((d) => yy(d[k]))).style("fill", "none").style("stroke", "var(--jf)").attr("stroke-width", 2.2);
-        if (animate && !reduce) whenVisible($("#abBand"), () => { const Lg = p.node().getTotalLength(); p.attr("stroke-dasharray", `${Lg} ${Lg}`).attr("stroke-dashoffset", Lg).transition().duration(1200).attr("stroke-dashoffset", 0); }, 0.15);
-        s.selectAll(null).data(sweep).enter().append("circle").attr("cx", (d) => x(d.d)).attr("cy", (d) => yy(d[k])).attr("r", (d) => (d.full ? 6.5 : 4.5))
-          .style("fill", (d) => (d.full ? "var(--paper)" : "var(--jf)")).style("stroke", "var(--jf)").attr("stroke-width", 2.2)
-          .on("pointermove", (ev, d) => showTip(`<b>δ = ${d.d} m</b>${d.full ? " (JetFast)" : ""}<br>Depth L1 ${d.dep.toFixed(4)} m<br>PSNR ${d.psnr.toFixed(2)} dB`, ev)).on("pointerleave", hideTip);
-      });
-      legend(s, H, [[gRing("var(--jf)"), "JetFast, 0.15 m"], [gDash, `no hit-interval loss (${Lo.nohit.depth_l1.toFixed(3)} m)`]]);
     });
 
     // view-local against dense updates: time per iteration relative to view-local
@@ -1059,43 +1050,6 @@
       legend(s, H, names.map((n, i) => [gSq(cs[i]), n]));
     });
 
-    // metric terms: depth error without the depth and hit-interval losses
-    const T = [["JetFast", Lo.full.depth_l1, "var(--jf)", true], ["no hit loss", Lo.nohit.depth_l1, "var(--ink)"], ["no depth loss", Lo.nodepth.depth_l1, "var(--ink)"], ["neither loss", Lo.nometric.depth_l1, "var(--ink)"]];
-    mount($("#abTerms"), (w, animate) => {
-      const H = H3, P = plotH(H), right = 58, rowH = P / T.length, bh = 18;
-      const s = svg($("#abTerms"), w, H);
-      const x = d3.scaleLinear().domain([0, 0.42]).range([AB.left, w - right]);
-      vgrid(s, x, P, (a) => a.tickValues([0.1, 0.2, 0.3, 0.4])); xAxis(s, x, P, (a) => a.tickValues([0, 0.1, 0.2, 0.3, 0.4]).tickFormat((d) => (d === 0.4 ? "0.4 m" : d.toFixed(1))));
-      T.forEach(([lab, v, c, bold], i) => {
-        const yc = i * rowH + rowH / 2;
-        label(s, yc, lab, bold);
-        const r = s.append("rect").attr("x", AB.left).attr("y", yc - bh / 2).attr("height", bh).attr("width", x(v) - AB.left).style("fill", c);
-        s.append("text").attr("x", x(v) + 6).attr("y", yc + 4.5).text(v.toFixed(3) + " m").style("font", "600 12px var(--mono)");
-        if (animate && !reduce) whenVisible($("#abTerms"), () => r.attr("width", 0).transition().duration(900).delay(i * 70).attr("width", x(v) - AB.left), 0.15);
-      });
-      legend(s, H, [[null, "Depth L1 on CBD01 ↓"]]);
-    });
-
-    // scale limit: depth error and PSNR per limit
-    const capRows = [["cap005", "0.05 m"], ["cap010", "0.10 m"], ["full", "0.20 m"], ["cap030", "0.30 m"]].map(([k, l]) => ({ k, l, dep: Lo[k].depth_l1, psnr: Lo[k].psnr }));
-    mount($("#abCap"), (w, animate) => {
-      const H = H3, P = plotH(H), right = 16, rowH = P / capRows.length, half = (w - AB.left - right - 24) / 2, xb0 = AB.left + half + 24;
-      const s = svg($("#abCap"), w, H);
-      const xa = d3.scaleLinear().domain([0.065, 0.08]).range([AB.left + 8, AB.left + half - 8]), xb = d3.scaleLinear().domain([25.5, 26.3]).range([xb0 + 8, w - right - 8]);
-      xAxis(s, xa, P, (a) => a.tickValues([0.07, 0.08]).tickFormat(d3.format(".2f")));
-      xAxis(s, xb, P, (a) => a.tickValues([25.6, 26.0]).tickFormat(d3.format(".1f")));
-      capRows.forEach((r, i) => {
-        const y = i * rowH + rowH / 2, full = r.k === "full";
-        label(s, y, r.l, full);
-        [[AB.left, AB.left + half], [xb0, w - right]].forEach(([x1, x2]) => s.append("line").attr("x1", x1).attr("x2", x2).attr("y1", y).attr("y2", y).style("stroke", "var(--line)"));
-        [[xa, r.dep, r.dep.toFixed(4) + " m"], [xb, r.psnr, r.psnr.toFixed(2) + " dB"]].forEach(([xx, v, t]) => {
-          const c = s.append("circle").attr("cy", y).attr("r", full ? 6.5 : 5).style("fill", full ? "var(--paper)" : "var(--jf)").style("stroke", "var(--jf)").attr("stroke-width", 2.2).attr("cx", xx(v))
-            .on("pointermove", (ev) => showTip(`<b>Scale limit ${r.l}</b>${full ? " (JetFast)" : ""}<br>${t}`, ev)).on("pointerleave", hideTip);
-          if (animate && !reduce) whenVisible($("#abCap"), () => c.attr("cx", xx.range()[0]).transition().duration(800).delay(i * 90).attr("cx", xx(v)), 0.15);
-        });
-      });
-      legend(s, H, [[null, "Depth L1 (m) ↓", AB.left], [null, "PSNR (dB) ↑", xb0]]);
-    });
   }
 
   /* ------------------------------------------------------------ datasets */
@@ -1109,17 +1063,20 @@
       const sx = (x) => 50 + (x - cx) / half * 46, sy = (y) => 48 - (y - cy) / half * 46;
       const line = d3.line().x((p) => sx(p[0])).y((p) => sy(p[1]));
       const p = s.append("path").attr("d", line(P)).style("fill", "none").style("stroke", "var(--ink)").attr("stroke-width", 1.5).attr("stroke-linejoin", "round");
-      if (H.length) s.append("path").attr("d", line(H)).style("fill", "none").style("stroke", "var(--lidar)").attr("stroke-width", 1.4);
+      if (H.length) s.append("path").attr("d", line(H)).style("fill", "none").style("stroke", "var(--ink)").attr("stroke-width", 1.4).attr("stroke-dasharray", "3 2");
       s.append("rect").attr("x", sx(P[P.length - 1][0]) - 3).attr("y", sy(P[P.length - 1][1]) - 3).attr("width", 6).attr("height", 6).style("fill", "var(--paper)").style("stroke", "var(--ink)").attr("stroke-width", 1.1);
       s.append("circle").attr("cx", sx(P[0][0])).attr("cy", sy(P[0][1])).attr("r", 2.4).style("fill", "var(--ink)");
       const bar = [1, 2, 5, 10, 20, 50, 100].filter((b) => b <= 0.4 * 2 * half).pop() || 1;
       s.append("line").attr("x1", 96 - bar / half * 46).attr("x2", 96).attr("y1", 97).attr("y2", 97).style("stroke", "var(--ink)").attr("stroke-width", 1.4);
-      s.append("text").attr("x", 96 - bar / half * 46 - 2).attr("y", 98.5).attr("text-anchor", "end").text(bar + " m").style("font", "500 6.5px var(--mono)");
+      s.append("text").attr("x", 96 - bar / half * 46 - 2).attr("y", 98.5).attr("text-anchor", "end").text(bar + " m").style("font", "500 8.5px var(--mono)");
       if (!reduce) whenVisible(el, () => { const L = p.node().getTotalLength(); p.attr("stroke-dasharray", `${L} ${L}`).attr("stroke-dashoffset", L).transition().delay(i * 70).duration(1600).ease(d3.easeCubicOut).attr("stroke-dashoffset", 0); }, 0.1);
     });
   }
 
   /* ------------------------------------------------------------ hero reel: which recording is on screen */
+  // Gaussians of the maps the hero reel and the deployment videos show (rep 1 of the reported runs; data/media_maps.json)
+  let MM = {};
+  fetch("data/media_maps.json").then((r) => r.json()).then((m) => { MM = m; }).catch(() => {});
   function heroReel(D) {
     const v = $("#heroVideo"), bar = $("#heroReel"), chips = $("#heroHud .chips");
     if (!v || !bar) return;
@@ -1137,7 +1094,7 @@
       const show = (i) => {
         const e = cues[i].e;
         $("#heroSeq").innerHTML = `<b>${e.code}</b> ${e.name}, ${e.carrier.toLowerCase()}`;
-        $("#heroGs").innerHTML = `<b class="num">${fmt(e.gaussians.jf)}</b> Gaussians`;
+        $("#heroGs").innerHTML = `<b class="num">${fmt(MM[e.key] || e.gaussians.jf)}</b> Gaussians`;
       };
       const tick = (force) => {
         const t = v.currentTime;

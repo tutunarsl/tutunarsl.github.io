@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>JetFast Flythrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+:root {
+  --bg: #000000; --fg: #ffffff; --panel: rgba(0, 0, 0, 0.62); --line: rgba(255, 255, 255, 0.28);
+  --accent: #0072B2; --accent-hi: #56B4E9; --edge: 86, 180, 233;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); overflow: hidden; overscroll-behavior: none;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; background: var(--bg); }
+#edge { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s linear;
+  box-shadow: inset 0 0 90px 30px rgba(var(--edge), .85), inset 0 0 0 3px rgba(var(--edge), .9); }
+#edgeMsg { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 92px); transform: translateX(-50%);
+  background: var(--panel); border: 1px solid rgba(var(--edge), .9); border-radius: 999px; padding: 6px 14px;
+  font-size: 13px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s; }
+button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 14px; cursor: pointer; touch-action: manipulation; }
+button:hover { border-color: var(--fg); }
+button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+button.primary:hover { background: #0a83c9; }
+#hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  pointer-events: none; }
+#hud > * { pointer-events: auto; }
+#sceneBox { background: var(--panel); border-radius: 10px; padding: 8px 12px; min-width: 0; max-width: 62vw; }
+#sceneName { font-weight: 650; font-size: 15px; letter-spacing: .01em; }
+#sceneStat { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#prog { height: 3px; background: rgba(255,255,255,.2); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+#progBar { height: 100%; width: 0; background: var(--accent-hi); transition: width .2s; }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  pointer-events: none; }
+#bar > * { pointer-events: auto; }
+#bar button { min-width: 44px; min-height: 44px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+.sw.robot { background: #56B4E9; } .sw.novel { background: #F0E442; }
+.pathbtn.active { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+body.touch #bar { justify-content: flex-start; flex-wrap: nowrap; }
+body.touch #bar { gap: 6px; }
+body.touch #bar button { padding: 8px 10px; font-size: 14px; }
+#bar button { white-space: nowrap; }
+#blobBtn.on { background: var(--accent); border-color: var(--accent); }
+#updown { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  display: flex; flex-direction: column; gap: 10px; }
+#updown button { width: 54px; height: 54px; border-radius: 50%; font-size: 20px; padding: 0; touch-action: none; }
+#updown button.on { background: var(--accent); border-color: var(--accent); }
+#joy { position: fixed; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7);
+  background: rgba(0,0,0,.25); pointer-events: none; display: none; }
+#knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--accent-hi); opacity: .9; }
+#hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px)); text-align: center; background: var(--panel); border-radius: 12px; padding: 10px 14px;
+  font-size: 13.5px; pointer-events: none; transition: opacity .4s; }
+#start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; overflow-y: auto;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 20px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: radial-gradient(120% 90% at 50% 10%, #0b2740 0%, #000 70%); }
+#startCard { width: min(620px, 100%); }
+#startCard h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -.01em; text-wrap: balance; }
+#startCard h1 span { color: var(--accent-hi); }
+#startCard p { margin: 0 0 18px; max-width: 60ch; }
+.scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.scene { text-align: left; padding: 14px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--line); min-width: 0; }
+.scene.sel { border-color: var(--accent-hi); box-shadow: 0 0 0 1px var(--accent-hi) inset; background: rgba(0,114,178,.22); }
+.scene b { display: block; font-size: 16px; }
+.scene small { display: block; font-size: 13px; margin-top: 2px; }
+.scene .size { margin-top: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+#loadBtn { width: 100%; padding: 13px 16px; font-size: 16px; }
+#note { font-size: 13px; margin-top: 12px; }
+#help { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#helpCard { width: min(460px, 100%); background: #08131d; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+#helpCard h2 { margin: 0 0 10px; font-size: 18px; }
+#helpCard dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 14px; font-size: 14px; }
+#helpCard dt { font-weight: 650; }
+#helpCard dd { margin: 0; }
+kbd { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+#err { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); width: min(480px, calc(100vw - 32px)); background: #2a0d0d;
+  border: 1px solid #ff6b6b; border-radius: 12px; padding: 14px 16px; }
+.touch-only { display: none; }
+body.touch .touch-only { display: flex; }
+body.touch .mouse-only { display: none; }
+.homebtn { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; text-decoration: none; white-space: nowrap; }
+.homebtn:hover { border-color: var(--fg); }
+#startCard .home { display: inline-block; margin-top: 14px; color: var(--fg); font-size: 14px; }
+.embed .homebtn, .embed #startCard .home { display: none; }
+body { font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; }
+#startCard h1, #helpCard h2 { font-family: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif; font-weight: 780; font-stretch: 118%; letter-spacing: -.012em; }
+kbd, #sceneStat, .scene .size { font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace; }
+button, .homebtn, #sceneBox, .scene, #helpCard, #hint, #err { border-radius: 2px; }
+</style>
+<link rel="canonical" href="https://www.turcantuna.com/jetfast/flythrough/">
+<script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="edge"></div>
+<div id="edgeMsg">Edge of the map: you are pulled back</div>
+
+<div id="hud" hidden>
+  <div id="sceneBox"><div id="sceneName"></div><div id="sceneStat"></div><div id="prog"><div id="progBar"></div></div></div>
+  <div style="display:flex;gap:8px"><a class="homebtn" href="../">Project page</a><button id="sceneBtn" title="Choose another scene">Scenes</button></div>
+</div>
+<div id="bar" hidden>
+  <button id="robotBtn" class="pathbtn" title="Follow the path the robot recorded"><i class="sw robot"></i><span>Robot path</span></button>
+  <button id="novelBtn" class="pathbtn" title="Follow a new path above and beside the recorded one"><i class="sw novel"></i><span>Novel path</span></button>
+  <button id="speedBtn" title="Flight speed">3x</button>
+  <button id="blobBtn" title="Fade out stray Gaussians when you leave the recorded viewpoints">Clean on</button>
+  <button id="helpBtn" title="Controls">?</button>
+</div>
+<div id="updown" class="touch-only" hidden>
+  <button id="upBtn" aria-label="Rise">&#9650;</button>
+  <button id="downBtn" aria-label="Sink">&#9660;</button>
+</div>
+<div id="joy"><div id="knob"></div></div>
+<div id="hint" hidden></div>
+
+<div id="start">
+  <div id="startCard">
+    <h1>Fly through a <span>JetFast</span> map</h1>
+    <p>These Gaussian maps were built online by JetFast from the camera images and LiDAR scans of one recording. Pick a scene, load it, and fly. The map streams in chunks, nearest first.</p>
+    <div class="scenes" id="sceneList"></div>
+    <button id="loadBtn" class="primary">Load 3D scene</button>
+    <div id="note"></div>
+    <a class="home" href="../">Back to the project page</a>
+  </div>
+</div>
+
+<div id="help" hidden>
+  <div id="helpCard">
+    <h2>Controls</h2>
+    <dl class="mouse-only">
+      <dt>Look</dt><dd>Drag with the mouse</dd>
+      <dt>Fly</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys</dd>
+      <dt>Rise, sink</dt><dd><kbd>Space</kbd> and <kbd>C</kbd></dd>
+      <dt>Faster</dt><dd>Hold <kbd>Shift</kbd></dd>
+      <dt>Glide</dt><dd>Mouse wheel</dd>
+      <dt>Paths</dt><dd>Click a dotted line, or press <kbd>T</kbd> (robot path) or <kbd>N</kbd> (novel path)</dd>
+    </dl>
+    <dl class="touch-only" style="display:none">
+      <dt>Fly</dt><dd>Left thumb: drag anywhere on the left side</dd>
+      <dt>Look</dt><dd>Right thumb: drag on the right side</dd>
+      <dt>Rise, sink</dt><dd>Hold &#9650; or &#9660;</dd>
+      <dt>Paths</dt><dd>Tap a dotted line or a path button</dd>
+    </dl>
+    <p style="margin:0 0 14px;font-size:14px">Blue dots mark the path the robot recorded, yellow dots a novel path. Tap one to fly along it. The map only holds what the sensors saw: near its edge a pull brings you back, and with Clean on, stray Gaussians fade out when you leave the recorded viewpoints.</p>
+    <button id="helpClose" class="primary" style="width:100%">Fly</button>
+  </div>
+</div>
+<div id="err" hidden></div>
+
+<script>
+'use strict';
+// ---------------------------------------------------------------- scenes
+const SCENES = {
+  red: { title: 'Red Sculpture', sub: 'FAST-LIVO2 dataset, handheld', path: 'data/red/', radius: 7, above: 6 },
+  pallets: { title: 'Pallets', sub: 'Odin1 on a Unitree B2-W quadruped', path: 'data/pallets/', radius: 5, above: 4 },
+};
+const QS = new URLSearchParams(location.search);
+const TEST = QS.has('test');
+const TOUCH = QS.has('touch') || matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+if (TOUCH) document.body.classList.add('touch');
+const BUDGET = TEST ? Infinity : (TOUCH ? 1100000 : 4000000);
+const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------- workers
+const LOADER_SRC = `
+// chunks are 8-bit grayscale PNGs whose rows hold the bytes (filter 0): join IDAT, inflate, drop the filter byte per row
+async function fromPng(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let p = 8, w = 0, h = 0; const parts = [];
+  while (p < u8.length) {
+    const len = dv.getUint32(p), type = String.fromCharCode(u8[p + 4], u8[p + 5], u8[p + 6], u8[p + 7]);
+    if (type === 'IHDR') { w = dv.getUint32(p + 8); h = dv.getUint32(p + 12); }
+    else if (type === 'IDAT') parts.push(u8.subarray(p + 8, p + 8 + len));
+    else if (type === 'IEND') break;
+    p += 12 + len;
+  }
+  const rows = new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  if (rows.length !== h * (w + 1)) throw new Error('bad chunk image');
+  const out = new Uint8Array(w * h);
+  for (let r = 0; r < h; r++) { if (rows[r * (w + 1)] !== 0) throw new Error('unexpected row filter'); out.set(rows.subarray(r * (w + 1) + 1, (r + 1) * (w + 1)), r * w); }
+  return out;
+}
+self.onmessage = async (e) => {
+  const m = e.data;
+  try {
+    let u8 = new Uint8Array(m.buf);
+    if (u8[0] === 0x89 && u8[1] === 0x50) u8 = await fromPng(u8);
+    if (m.type === 'sh') { // codebook: 45 byte planes -> 48-byte entries (three RGBA32UI texels each)
+      const K = m.entries, out = new Uint32Array(12 * K), ob = new Uint8Array(out.buffer);
+      for (let j = 0; j < 45; j++) { const pl = u8.subarray(j * K, (j + 1) * K); for (let e = 0; e < K; e++) ob[48 * e + j] = pl[e]; }
+      self.postMessage({ type: 'sh', out }, [out.buffer]); return;
+    }
+    const n = m.n; let p = 0;
+    const pl = () => { const s = u8.subarray(p, p + n); p += n; return s; };
+    const hx = pl(), hy = pl(), hz = pl(), lx = pl(), ly = pl(), lz = pl(), s0 = pl(), s1 = pl(), s2 = pl();
+    const r0 = pl(), r1 = pl(), r2 = pl(), r3 = pl(), fl = pl(), cr = pl(), cg = pl(), cb = pl(), op = pl(), la = pl(), lb = pl(), ma = pl(), mb = pl();
+    if (p > u8.length) throw new Error('short chunk');
+    const tex = new Uint32Array(8 * n), tf = new Float32Array(tex.buffer), P = new Float32Array(3 * n);
+    const b = m.min, st = m.step;
+    let ax = 0, ay = 0, az = 0;
+    for (let i = 0; i < n; i++) {
+      ax = (ax + hx[i]) & 255; ay = (ay + hy[i]) & 255; az = (az + hz[i]) & 255;
+      const x = b[0] + ((ax << 8) | lx[i]) * st, y = b[1] + ((ay << 8) | ly[i]) * st, z = b[2] + ((az << 8) | lz[i]) * st;
+      P[3 * i] = x; P[3 * i + 1] = y; P[3 * i + 2] = z;
+      const o = 8 * i;
+      tf[o] = x; tf[o + 1] = y; tf[o + 2] = z;
+      tex[o + 3] = cr[i] | (cg[i] << 8) | (cb[i] << 16) | (op[i] << 24);
+      tex[o + 4] = r0[i] | (r1[i] << 8) | (r2[i] << 16) | (r3[i] << 24);
+      tex[o + 5] = s0[i] | (s1[i] << 8) | (s2[i] << 16) | (fl[i] << 24);
+      tex[o + 6] = la[i] | (lb[i] << 8); tex[o + 7] = ma[i] | (mb[i] << 8);
+    }
+    self.postMessage({ type: 'decoded', id: m.id, n, tex, P }, [tex.buffer, P.buffer]);
+  } catch (err) { self.postMessage({ type: 'error', id: m.id, msg: String(err) }); }
+};`;
+
+const SORTER_SRC = `
+let P = null, cap = 0, key = null, list = null, depth = null, counts = new Uint32Array(65536);
+self.onmessage = (e) => {
+  const m = e.data;
+  if (m.type === 'init') { cap = m.cap; P = new Float32Array(cap * 3).fill(NaN); key = new Uint16Array(cap); list = new Uint32Array(cap); depth = new Float32Array(cap); return; }
+  if (m.type === 'set') { P.set(m.P, m.start * 3); return; }
+  if (m.type === 'clear') { P.fill(NaN, m.start * 3, (m.start + m.n) * 3); return; }
+  if (m.type !== 'sort') return;
+  const [cx, cy, cz] = m.pos, [fx, fy, fz] = m.fwd, [rx, ry, rz] = m.right, [ux, uy, uz] = m.up;
+  const tx = m.tanX, ty = m.tanY, near = m.near, marg = m.margin;
+  let cnt = 0, dmin = Infinity, dmax = -Infinity;
+  for (let i = 0; i < cap; i++) {
+    const x = P[3 * i]; if (x !== x) continue;
+    const dx = x - cx, dy = P[3 * i + 1] - cy, dz = P[3 * i + 2] - cz;
+    const z = dx * fx + dy * fy + dz * fz;
+    if (z < near) continue;
+    const a = dx * rx + dy * ry + dz * rz, b = dx * ux + dy * uy + dz * uz;
+    if (Math.abs(a) > z * tx + marg || Math.abs(b) > z * ty + marg) continue;
+    list[cnt] = i; depth[cnt] = z; cnt++;
+    if (z < dmin) dmin = z; if (z > dmax) dmax = z;
+  }
+  const out = new Uint32Array(cnt);
+  if (cnt > 0) {
+    counts.fill(0);
+    const s = 65535 / Math.max(dmax - dmin, 1e-6);
+    for (let j = 0; j < cnt; j++) { const kk = ((dmax - depth[j]) * s) | 0; key[j] = kk; counts[kk]++; }
+    let acc = 0; for (let b = 0; b < 65536; b++) { const c = counts[b]; counts[b] = acc; acc += c; }
+    for (let j = 0; j < cnt; j++) out[counts[key[j]]++] = list[j];
+  }
+  self.postMessage({ type: 'sorted', idx: out, count: cnt, seq: m.seq }, [out.buffer]);
+};`;
+const workerFrom = (src) => new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+
+// ---------------------------------------------------------------- GL
+const VS = `#version 300 es
+precision highp float; precision highp int; precision highp usampler2D;
+uniform highp usampler2D u_tex; uniform highp usampler2D u_sh; uniform int u_shw; uniform int u_sh2; uniform int u_rot10;
+uniform mat3 u_R; uniform vec3 u_t; uniform vec2 u_f; uniform vec2 u_c; uniform vec2 u_vp; uniform vec2 u_lim; uniform int u_tw;
+uniform float u_cut; uniform float u_dil; uniform float u_qmax;
+uniform vec3 u_campos; uniform vec2 u_ls; uniform vec2 u_c0; uniform float u_shr[30]; uniform float u_fade; uniform uint u_hide; uniform vec3 u_refpos;
+layout(location = 0) in vec2 a_corner;
+layout(location = 1) in uint a_index;
+out vec2 v_uv; flat out vec4 v_col;
+// add the view-dependent color of codebook entry e (ranges from u_shr[ro..ro+14]) for the basis values f
+vec3 shAdd(int e, int ro, float f[15]) {
+  e *= 3;
+  uvec4 h0 = texelFetch(u_sh, ivec2(e % u_shw, e / u_shw), 0);
+  uvec4 h1 = texelFetch(u_sh, ivec2((e + 1) % u_shw, (e + 1) / u_shw), 0);
+  uvec4 h2 = texelFetch(u_sh, ivec2((e + 2) % u_shw, (e + 2) / u_shw), 0);
+  uint wd[12] = uint[12](h0.x, h0.y, h0.z, h0.w, h1.x, h1.y, h1.z, h1.w, h2.x, h2.y, h2.z, h2.w);
+  vec3 col = vec3(0.0);
+  for (int bb = 0; bb < 15; bb++) {
+    vec3 cv;
+    for (int ch = 0; ch < 3; ch++) {
+      int kk = 3 * bb + ch;
+      float q = float((wd[kk >> 2] >> uint(8 * (kk & 3))) & 255u) / 127.5 - 1.0;
+      cv[ch] = sign(q) * q * q;
+    }
+    col += (f[bb] * u_shr[ro + bb]) * cv;
+  }
+  return col;
+}
+void main() {
+  int i0 = int(a_index) * 2;
+  uvec4 t0 = texelFetch(u_tex, ivec2(i0 % u_tw, i0 / u_tw), 0);
+  uvec4 t1 = texelFetch(u_tex, ivec2((i0 + 1) % u_tw, (i0 + 1) / u_tw), 0);
+  vec3 pw = uintBitsToFloat(t0.xyz);
+  vec3 c = u_R * pw + u_t;
+  gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+  if (c.z < 0.2) return;
+  uint r = t1.x; uint k;
+  const float L = 0.70710678;
+  vec3 s3;
+  if (u_rot10 == 1) { k = r >> 30u; s3 = vec3(float((r >> 20u) & 1023u), float((r >> 10u) & 1023u), float(r & 1023u)) / 1023.0 * 2.0 * L - L; }
+  else { k = (r >> 24u) & 3u; s3 = vec3(float(r & 255u), float((r >> 8u) & 255u), float((r >> 16u) & 255u)) / 255.0 * 2.0 * L - L; }
+  float d = sqrt(max(0.0, 1.0 - dot(s3, s3)));
+  vec4 q = k == 0u ? vec4(d, s3) : k == 1u ? vec4(s3.x, d, s3.yz) : k == 2u ? vec4(s3.xy, d, s3.z) : vec4(s3, d);
+  float w = q.x, x = q.y, y = q.z, z = q.w;
+  mat3 Rg = mat3(1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + w * z), 2.0 * (x * z - w * y),
+                 2.0 * (x * y - w * z), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z + w * x),
+                 2.0 * (x * z + w * y), 2.0 * (y * z - w * x), 1.0 - 2.0 * (x * x + y * y));
+  vec3 s = exp(u_ls.x + vec3(float(t1.y & 255u), float((t1.y >> 8u) & 255u), float((t1.y >> 16u) & 255u)) * ((u_ls.y - u_ls.x) / 255.0));
+  mat3 At = transpose(u_R * Rg * mat3(s.x, 0.0, 0.0, 0.0, s.y, 0.0, 0.0, 0.0, s.z));
+  float iz = 1.0 / c.z;
+  vec2 xy = clamp(c.xy * iz, -u_lim, u_lim) * c.z;
+  vec3 B0 = u_f.x * iz * At[0] - u_f.x * xy.x * iz * iz * At[2];
+  vec3 B1 = u_f.y * iz * At[1] - u_f.y * xy.y * iz * iz * At[2];
+  float a = dot(B0, B0), b = dot(B0, B1), cc = dot(B1, B1);
+  float det0 = a * cc - b * b;
+  a += u_dil; cc += u_dil;
+  float det1 = a * cc - b * b;
+  float peak = float(t0.w >> 24u) / 255.0 * sqrt(max(det0, 0.0) / det1);
+  if (peak < u_cut) return;
+  float mid = 0.5 * (a + cc), rad = sqrt(max(0.25 * (a - cc) * (a - cc) + b * b, 0.0));
+  float l1 = mid + rad, l2 = max(mid - rad, 1e-6);
+  vec2 v1 = a >= cc ? vec2(l1 - cc, b) : vec2(b, l1 - a); // the better-conditioned row of (Sigma - l1 I)
+  float vl = length(v1); v1 = vl > 1e-12 ? v1 / vl : vec2(1.0, 0.0);
+  float ext = sqrt(u_qmax * (1.0 - u_cut / peak));
+  float r1 = min(sqrt(l1) * ext, 2048.0), r2 = min(sqrt(l2) * ext, 2048.0);
+  vec2 uv = vec2(u_f.x * c.x * iz, u_f.y * c.y * iz) + u_c;
+  if (uv.x + r1 < -1.0 || uv.x - r1 > u_vp.x + 1.0 || uv.y + r1 < -1.0 || uv.y - r1 > u_vp.y + 1.0) return;
+  // clean mode: away from the recorded viewpoints, flagged Gaussians and splats that fill much of the screen fade out
+  uint fl = t1.y >> 24u;
+  if ((fl & u_hide) != 0u) return;
+  float keepF = (fl & 5u) != 0u ? 1.0 - u_fade : 1.0;
+  keepF *= 1.0 - u_fade * smoothstep(0.3, 0.6, r1 / u_vp.y);
+  if (peak * keepF < u_cut) return;
+  vec2 pix = uv + a_corner.x * r1 * v1 + a_corner.y * r2 * vec2(-v1.y, v1.x);
+  gl_Position = vec4((pix.x + 0.5) / u_vp.x * 2.0 - 1.0, 1.0 - (pix.y + 0.5) / u_vp.y * 2.0, 0.0, 1.0);
+  v_uv = a_corner * vec2(r1 / sqrt(l1), r2 / sqrt(l2));
+  vec3 c0 = u_c0.x + vec3(float(t0.w & 255u), float((t0.w >> 8u) & 255u), float((t0.w >> 16u) & 255u)) * ((u_c0.y - u_c0.x) / 255.0);
+  // view-dependent color: degree-3 SH (3DGS basis) of the viewing direction, coefficients from two codebook entries
+  // (the second holds the residual of the first);
+  // away from the recorded viewpoints, the direction is taken from the nearest recorded camera
+  vec3 vd = normalize(pw - mix(u_campos, u_refpos, u_fade));
+  float sx = vd.x, sy = vd.y, sz = vd.z, xx = sx * sx, yy = sy * sy, zz = sz * sz;
+  float f[15] = float[15](-0.48860251 * sy, 0.48860251 * sz, -0.48860251 * sx,
+    1.09254843 * sx * sy, -1.09254843 * sy * sz, 0.31539157 * (2.0 * zz - xx - yy), -1.09254843 * sx * sz, 0.54627422 * (xx - yy),
+    -0.59004359 * sy * (3.0 * xx - yy), 2.89061144 * sx * sy * sz, -0.45704580 * sy * (4.0 * zz - xx - yy),
+    0.37317633 * sz * (2.0 * zz - 3.0 * xx - 3.0 * yy), -0.45704580 * sx * (4.0 * zz - xx - yy), 1.44530572 * sz * (xx - yy),
+    -0.59004359 * sx * (xx - 3.0 * yy));
+  vec3 col = c0 + shAdd(int(t1.z), 0, f) + shAdd(int(t1.w) + u_sh2, 15, f);
+  v_col = vec4(max(col, 0.0), peak * keepF);
+}`;
+const FS = `#version 300 es
+precision highp float;
+uniform float u_cut; uniform float u_qmax; uniform float u_amax;
+in vec2 v_uv; flat in vec4 v_col; out vec4 o;
+void main() {
+  float a = min(u_amax, v_col.a * max(0.0, 1.0 - dot(v_uv, v_uv) / u_qmax));
+  if (a < u_cut) discard;
+  o = vec4(v_col.rgb * a, a);
+}`;
+
+// dotted path lines: one round point every 25 cm, smaller with distance; the followed path hides its next few metres
+const LVS = `#version 300 es
+precision highp float;
+uniform mat3 u_R; uniform vec3 u_t; uniform vec2 u_f; uniform vec2 u_c; uniform vec2 u_vp; uniform float u_size;
+uniform vec3 u_campos; uniform float u_hideNear;
+layout(location = 0) in vec3 a_pos;
+out float v_a;
+void main() {
+  vec3 c = u_R * a_pos + u_t;
+  gl_PointSize = 0.0; gl_Position = vec4(0.0, 0.0, 2.0, 1.0); v_a = 0.0;
+  if (c.z < 0.3) return;
+  vec2 pix = u_f * c.xy / c.z + u_c;
+  gl_Position = vec4((pix.x + 0.5) / u_vp.x * 2.0 - 1.0, 1.0 - (pix.y + 0.5) / u_vp.y * 2.0, 0.0, 1.0);
+  gl_PointSize = clamp(u_size * 3.0 / c.z, u_size * 0.4, u_size);
+  v_a = u_hideNear > 0.5 ? smoothstep(3.0, 7.0, length(a_pos - u_campos)) : 1.0;
+}`;
+const LFS = `#version 300 es
+precision highp float;
+uniform vec4 u_col; in float v_a; out vec4 o;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q);
+  if (r > 1.0) discard;
+  float a = u_col.a * v_a * (1.0 - smoothstep(0.55, 1.0, r));
+  o = vec4(u_col.rgb * a, a);
+}`;
+const PATH_COLORS = { robot: [86 / 255, 180 / 255, 233 / 255], novel: [240 / 255, 228 / 255, 66 / 255] };
+
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: TEST, powerPreference: 'high-performance' });
+function fail(msg) { const e = $('err'); e.textContent = msg; e.hidden = false; }
+let prog = null, U = {}, quadBuf, idxBuf, vao, tex = null, shTex = null, TW = 4096, texRows = 0, lprog = null, LU = {}, lines = {};
+function initGL() {
+  if (!gl) { fail('This browser has no WebGL 2. The flythrough needs it.'); return false; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  for (const n of ['u_tex', 'u_R', 'u_t', 'u_f', 'u_c', 'u_vp', 'u_lim', 'u_tw', 'u_cut', 'u_dil', 'u_qmax', 'u_amax', 'u_campos', 'u_ls', 'u_c0', 'u_shr', 'u_sh', 'u_shw', 'u_sh2', 'u_rot10', 'u_fade', 'u_hide', 'u_refpos']) U[n] = gl.getUniformLocation(prog, n);
+  vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  quadBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  idxBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, idxBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, 4, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1); gl.vertexAttribIPointer(1, 1, gl.UNSIGNED_INT, 0, 0); gl.vertexAttribDivisor(1, 1);
+  TW = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  lprog = gl.createProgram();
+  gl.attachShader(lprog, sh(gl.VERTEX_SHADER, LVS)); gl.attachShader(lprog, sh(gl.FRAGMENT_SHADER, LFS)); gl.linkProgram(lprog);
+  if (!gl.getProgramParameter(lprog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(lprog));
+  for (const n of ['u_R', 'u_t', 'u_f', 'u_c', 'u_vp', 'u_size', 'u_campos', 'u_hideNear', 'u_col']) LU[n] = gl.getUniformLocation(lprog, n);
+  gl.bindVertexArray(null);
+  return true;
+}
+function buildPathBuffers() {
+  for (const name of ['robot', 'novel']) {
+    const P = S.paths[name], pts = resample(P.pos, 0.25);
+    if (lines[name]) { gl.deleteBuffer(lines[name].buf); gl.deleteVertexArray(lines[name].vao); }
+    const vaoL = gl.createVertexArray(); gl.bindVertexArray(vaoL);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts.flat()), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    lines[name] = { vao: vaoL, buf, n: pts.length };
+  }
+  gl.bindVertexArray(null);
+}
+function drawPaths(V, colMajor) {
+  gl.useProgram(lprog);
+  gl.uniformMatrix3fv(LU.u_R, false, colMajor); gl.uniform3fv(LU.u_t, V.t);
+  gl.uniform2f(LU.u_f, focal[0], focal[1]); gl.uniform2f(LU.u_c, ppx, ppy); gl.uniform2f(LU.u_vp, vw, vh);
+  gl.uniform1f(LU.u_size, 10 * canvas.width / Math.max(1, canvas.clientWidth)); gl.uniform3fv(LU.u_campos, V.pos);
+  for (const name of ['robot', 'novel']) {
+    const L = lines[name]; if (!L) continue;
+    gl.uniform1f(LU.u_hideNear, tour.on && tour.path === name ? 1 : 0);
+    const c = PATH_COLORS[name]; gl.uniform4f(LU.u_col, c[0], c[1], c[2], 0.9);
+    gl.bindVertexArray(L.vao); gl.drawArrays(gl.POINTS, 0, L.n);
+  }
+  gl.bindVertexArray(null);
+}
+function allocTexture(cap) {
+  if (tex) gl.deleteTexture(tex);
+  texRows = Math.max(1, Math.ceil(cap * 2 / TW));
+  if (texRows > gl.getParameter(gl.MAX_TEXTURE_SIZE)) throw new Error('Map too large for this GPU.');
+  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, TW, texRows);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+function uploadCodebook(words) { // 12 uint32 (three RGBA32UI texels) per entry
+  if (shTex) gl.deleteTexture(shTex);
+  const texels = words.length / 4, rows = Math.ceil(texels / TW), data = new Uint32Array(rows * TW * 4); data.set(words);
+  shTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shTex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, TW, rows);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TW, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, data);
+}
+function uploadSplats(start, data) { // data: Uint32Array, 8 per splat (two RGBA32UI texels)
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  let texel = start * 2, left = data.length / 4, off = 0;
+  while (left > 0) {
+    const row = Math.floor(texel / TW), col = texel % TW;
+    if (col !== 0 || left < TW) {
+      const m = Math.min(TW - col, left);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, col, row, m, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, data, off);
+      texel += m; left -= m; off += 4 * m;
+    } else {
+      const rows = Math.floor(left / TW);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, TW, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, data, off);
+      texel += rows * TW; left -= rows * TW; off += 4 * rows * TW;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- math
+const v3 = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
+function quatRows(q) { const [w, x, y, z] = q; return [
+  [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+  [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+  [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]; }
+const fwdOf = (yaw, pitch) => [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)];
+function camAxes(yaw, pitch) { // OpenCV camera: x right, y down, z forward; world z up
+  const f = fwdOf(yaw, pitch), r = v3.norm(v3.cross(f, [0, 0, 1])), d = v3.cross(f, r);
+  return { f, r, d };
+}
+
+// ---------------------------------------------------------------- state
+let S = null; // scene state
+const cam = { pos: [0, 0, 0], yaw: 0, pitch: 0, vel: [0, 0, 0] };
+let tour = { on: false, path: 'robot', s: 0, speed: 1.0, f: null };
+let speedMul = 3, cleanMode = !TEST, fade = 0, refPos = null;
+let sortBusy = false, sortSeq = 0, lastSort = null, drawCount = 0, needSort = true;
+let loader = null, sorter = null;
+
+function chunkDist(ch, p) {
+  let d2 = 0;
+  for (let k = 0; k < 3; k++) { const v = p[k] < ch.min[k] ? ch.min[k] - p[k] : p[k] > ch.max[k] ? p[k] - ch.max[k] : 0; d2 += v * v; }
+  return Math.sqrt(d2);
+}
+// first-fit slot allocator over [0, cap)
+function makeAlloc(cap) {
+  const free = [[0, cap]];
+  return {
+    alloc(n) { for (let i = 0; i < free.length; i++) { const [s, l] = free[i]; if (l >= n) { if (l === n) free.splice(i, 1); else free[i] = [s + n, l - n]; return s; } } return -1; },
+    release(s, n) { free.push([s, n]); free.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < free.length - 1;) { if (free[i][0] + free[i][1] === free[i + 1][0]) { free[i][1] += free[i + 1][1]; free.splice(i + 1, 1); } else i++; } },
+  };
+}
+
+async function openScene(key) {
+  const def = { ...SCENES[key] };
+  if (TEST && QS.get('path')) def.path = QS.get('path');
+  S = null; // nothing draws or streams until the new scene is complete
+  const scene = await (await fetch(def.path + 'scene.json')).json();
+  if (loader) loader.terminate(); if (sorter) sorter.terminate();
+  loader = workerFrom(LOADER_SRC); sorter = workerFrom(SORTER_SRC);
+  // the color codebook comes first: every chunk refers to it
+  $('sceneName').textContent = def.title; $('sceneStat').textContent = `Loading the colors, ${(scene.sh.bytes / 1e6).toFixed(1)} MB`;
+  const shBuf = await (await fetch(def.path + scene.sh.file)).arrayBuffer();
+  const words = await new Promise((res, rej) => { loader.onmessage = (e) => e.data.type === 'sh' ? res(e.data.out) : rej(new Error(e.data.msg || 'codebook not decoded'));
+    loader.postMessage({ type: 'sh', entries: scene.sh.entries[0] + scene.sh.entries[1], buf: shBuf }, [shBuf]); });
+  uploadCodebook(words);
+  const units = unitsOf(scene);
+  const total = units.reduce((a, u) => a + u.n, 0);
+  const cap = Math.min(total, BUDGET);
+  allocTexture(cap);
+  sorter.postMessage({ type: 'init', cap });
+  const tr = scene.trajectory;
+  const fw = tr.q_cw.map((q) => quatRows(q)[2]);
+  // arc length of the recorded path
+  const arc = [0]; for (let i = 1; i < tr.pos.length; i++) arc.push(arc[i - 1] + Math.hypot(...v3.sub(tr.pos[i], tr.pos[i - 1])));
+  S = { key, def, scene, total, cap, alloc: makeAlloc(cap), chunks: units,
+        cache: new Map(), resident: 0, bytesDone: 0, inflight: 0, traj: tr.pos, ground: tr.ground, fwd: fw, arc,
+        paths: { robot: makePath(tr.pos, fw), novel: makeNovel(tr.pos, fw, def) } };
+  S.bytesDone += scene.sh.bytes;
+  if (!TEST) buildPathBuffers();
+  loader.onmessage = (e) => onDecoded(e.data);
+  sorter.onmessage = (e) => onSorted(e.data);
+  $('sceneName').textContent = def.title;
+  resetView();
+  manageChunks(true);
+}
+
+function resetView() {
+  const p = S.traj[0], f = S.fwd[0];
+  cam.pos = [...p]; cam.vel = [0, 0, 0];
+  cam.yaw = Math.atan2(f[1], f[0]); cam.pitch = Math.asin(Math.max(-1, Math.min(1, f[2])));
+  tour.s = 0; tour.f = [...f];
+  needSort = true;
+}
+
+// ---------------------------------------------------------------- paths: the recorded one and a novel one
+function arcOf(P) { const a = [0]; for (let i = 1; i < P.length; i++) a.push(a[i - 1] + Math.hypot(...v3.sub(P[i], P[i - 1]))); return a; }
+function makePath(pos, fwd) { return { pos, fwd, arc: arcOf(pos) }; }
+function smoothArr(a, w) {
+  return a.map((_, i) => { const s = [0, 0, 0]; let n = 0;
+    for (let j = Math.max(0, i - w); j <= Math.min(a.length - 1, i + w); j++) { s[0] += a[j][0]; s[1] += a[j][1]; s[2] += a[j][2]; n++; }
+    return [s[0] / n, s[1] / n, s[2] / n]; });
+}
+function resample(P, step) {
+  const A = arcOf(P), out = []; let j = 0;
+  for (let s = 0; s <= A[A.length - 1]; s += step) {
+    while (j < A.length - 2 && A[j + 1] < s) j++;
+    const t = (s - A[j]) / Math.max(A[j + 1] - A[j], 1e-9);
+    out.push([0, 1, 2].map((k) => P[j][k] + (P[j + 1][k] - P[j][k]) * t));
+  }
+  return out;
+}
+// novel path: the recorded path smoothed, moved outward and raised, looking forward and a little inward and down
+function makeNovel(pos, fwd, def) {
+  const sm = smoothArr(smoothArr(resample(pos, 0.25), 10), 10);
+  const cx = sm.reduce((a, p) => a + p[0], 0) / sm.length, cy = sm.reduce((a, p) => a + p[1], 0) / sm.length;
+  const tan = sm.map((p, i) => { const a = sm[Math.max(0, i - 3)], b = sm[Math.min(sm.length - 1, i + 3)]; const tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [tx / l, ty / l]; });
+  let side = 0; sm.forEach((p, i) => { side += -tan[i][1] * (p[0] - cx) + tan[i][0] * (p[1] - cy); }); side = side >= 0 ? 1 : -1;
+  const off = Math.min(def.radius * 0.45, 2.5), up = Math.min(def.above * 0.35, 1.5);
+  const P = smoothArr(sm.map((p, i) => [p[0] - side * tan[i][1] * off, p[1] + side * tan[i][0] * off, p[2] + up]), 6);
+  const yawIn = 25 * Math.PI / 180, pitch = -15 * Math.PI / 180;
+  const F = smoothArr(P.map((p, i) => {
+    const t = tan[i], inw = [side * tan[i][1], -side * tan[i][0]];
+    const h = [t[0] * Math.cos(yawIn) + inw[0] * Math.sin(yawIn), t[1] * Math.cos(yawIn) + inw[1] * Math.sin(yawIn)];
+    const l = Math.hypot(h[0], h[1]) || 1;
+    return [Math.cos(pitch) * h[0] / l, Math.cos(pitch) * h[1] / l, Math.sin(pitch)];
+  }), 8).map(v3.norm);
+  return { pos: P, fwd: F, arc: arcOf(P) };
+}
+
+// residency units: the core and the detail level of every chunk; cores come first, a detail level counts as 12 m farther
+const DETAIL_PENALTY = 12, DETAIL_RADIUS = TEST ? Infinity : TOUCH ? 10 : Infinity; // phones fetch detail only near the viewer
+function unitsOf(scene) {
+  const out = [];
+  scene.chunks.forEach((c) => c.levels.forEach((l, li) => { if (TEST && QS.has('coreonly') && li > 0) return;
+    out.push({ ...l, id: out.length, level: li, min: c.min, max: c.max, step: c.step, state: 'none', slot: -1 }); }));
+  return out;
+}
+function unitScore(u, p) { return chunkDist(u, p) + u.level * DETAIL_PENALTY; }
+function desiredChunks() {
+  const order = S.chunks.map((c) => [unitScore(c, cam.pos), c]).sort((a, b) => a[0] - b[0]);
+  const want = new Set(); let n = 0;
+  for (const [d, c] of order) { if (c.level > 0 && d - DETAIL_PENALTY > DETAIL_RADIUS) continue; if (n + c.n > S.cap) continue; want.add(c.id); n += c.n; }
+  return { order: order.map((o) => o[1]), want };
+}
+function wantedBytes() { const { want } = desiredChunks(); let b = S.scene.sh.bytes; for (const c of S.chunks) if (want.has(c.id)) b += c.bytes; return b; }
+
+async function fetchChunk(c) {
+  const mine = S;
+  c.state = 'fetching'; mine.inflight++;
+  try {
+    let buf = mine.cache.get(c.id);
+    if (!buf) { const r = await fetch(mine.def.path + c.file); if (!r.ok) throw new Error('HTTP ' + r.status); buf = await r.arrayBuffer(); mine.cache.set(c.id, buf); mine.bytesDone += c.bytes; }
+    if (S !== mine) return; // the scene was switched meanwhile
+    c.state = 'decoding';
+    loader.postMessage({ type: 'decode', id: c.id, n: c.n, min: c.min, step: c.step, buf });
+  } catch (err) { c.state = 'none'; mine.inflight--; console.warn('chunk', c.file, err); }
+}
+function onDecoded(m) {
+  const c = S && S.chunks[m.id]; if (!c) return;
+  S.inflight--;
+  if (m.type === 'error') { c.state = 'none'; console.warn(m.msg); return; }
+  let slot = S.alloc.alloc(c.n);
+  if (slot < 0) { // evict the farthest unwanted chunks until it fits
+    const { want } = desiredChunks();
+    const res = S.chunks.filter((x) => x.state === 'resident' && !want.has(x.id)).sort((a, b) => unitScore(b, cam.pos) - unitScore(a, cam.pos));
+    for (const x of res) { evict(x); slot = S.alloc.alloc(c.n); if (slot >= 0) break; }
+  }
+  if (slot < 0) { c.state = 'none'; return; }
+  uploadSplats(slot, m.tex);
+  sorter.postMessage({ type: 'set', start: slot, P: m.P }, [m.P.buffer]);
+  c.slot = slot; c.state = 'resident'; S.resident += c.n; needSort = true;
+  updateStat();
+}
+function evict(c) { sorter.postMessage({ type: 'clear', start: c.slot, n: c.n }); S.alloc.release(c.slot, c.n); S.resident -= c.n; c.state = 'none'; c.slot = -1; needSort = true; }
+function manageChunks() {
+  if (!S) return;
+  const { order, want } = desiredChunks();
+  for (const c of order) {
+    if (S.inflight >= 3) break;
+    if (want.has(c.id) && c.state === 'none') fetchChunk(c);
+  }
+  updateStat();
+}
+function updateStat() {
+  const loadedMB = S.bytesDone / 1e6, wantMB = Math.max(loadedMB, wantedBytes() / 1e6);
+  $('sceneStat').textContent = `${(S.resident / 1e6).toFixed(2)} million Gaussians, ${loadedMB.toFixed(1)} of ${wantMB.toFixed(1)} MB`;
+  $('progBar').style.width = `${Math.min(100, 100 * loadedMB / Math.max(wantMB, 0.01)).toFixed(1)}%`;
+  $('prog').style.visibility = loadedMB >= wantMB - 0.01 ? 'hidden' : 'visible';
+}
+
+// ---------------------------------------------------------------- view and sorting
+let vw = 1, vh = 1, focal = 1, ppx = 0, ppy = 0, resScale = 1, testCam = null;
+// a still view is redrawn at the full pixel density of the screen (up to 2.5x), a moving one at the adaptive density
+let sharp = false, moveRef = null, lastMove = 0;
+function resize() {
+  const dpr = TEST ? 1 : sharp ? Math.min(window.devicePixelRatio || 1, 2.5)
+    : Math.min(window.devicePixelRatio || 1, TOUCH ? 1.5 : 1.75) * resScale;
+  const w = Math.max(1, Math.round((testCam ? testCam.W : canvas.clientWidth * dpr))), h = Math.max(1, Math.round((testCam ? testCam.H : canvas.clientHeight * dpr)));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; needSort = true; }
+  vw = w; vh = h;
+  if (testCam) { focal = [testCam.fx, testCam.fy]; ppx = testCam.cx; ppy = testCam.cy; }
+  else { const f = 0.5 * Math.max(w, h) / Math.tan(0.5 * 72 * Math.PI / 180); focal = [f, f]; ppx = w / 2 - 0.5; ppy = h / 2 - 0.5; }
+}
+function viewMatrix() {
+  if (testCam) return { R: testCam.R, t: testCam.t, pos: testCam.pos };
+  const { f, r, d } = camAxes(cam.yaw, cam.pitch);
+  const R = [r, d, f];
+  const t = [-v3.dot(r, cam.pos), -v3.dot(d, cam.pos), -v3.dot(f, cam.pos)];
+  return { R, t, pos: cam.pos };
+}
+function requestSort(V) {
+  if (sortBusy || !S || S.resident === 0) return;
+  sortBusy = true; needSort = false;
+  const tanX = (vw / 2) / focal[0], tanY = (vh / 2) / focal[1];
+  const grow = TEST ? 1.05 : 1.6; // wider than the view, so that quick turns do not show unsorted edges
+  sorter.postMessage({ type: 'sort', seq: ++sortSeq, pos: V.pos, fwd: V.R[2], right: V.R[0], up: V.R[1],
+    tanX: Math.min(tanX * grow + 0.15, 6), tanY: Math.min(tanY * grow + 0.15, 6), near: 0.15, margin: 0.8 });
+  lastSort = { pos: [...V.pos], f: [...V.R[2]] };
+}
+function onSorted(m) {
+  sortBusy = false;
+  gl.bindBuffer(gl.ARRAY_BUFFER, idxBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, m.idx, gl.DYNAMIC_DRAW);
+  drawCount = m.count;
+  if (TEST && testState === 'sorting') testState = 'draw';
+}
+function draw(V) {
+  gl.viewport(0, 0, vw, vh);
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (!drawCount) return;
+  gl.useProgram(prog); gl.bindVertexArray(vao);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.u_tex, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(U.u_sh, 1); gl.uniform1i(U.u_shw, TW); gl.uniform1i(U.u_sh2, S.scene.sh.entries[0]); gl.uniform1i(U.u_rot10, S.scene.rot_bits === 10 ? 1 : 0);
+  const R = V.R;
+  gl.uniformMatrix3fv(U.u_R, false, [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2]]);
+  gl.uniform3fv(U.u_t, V.t);
+  gl.uniform2f(U.u_f, focal[0], focal[1]); gl.uniform2f(U.u_c, ppx, ppy); gl.uniform2f(U.u_vp, vw, vh);
+  gl.uniform2f(U.u_lim, 1.3 * (vw / 2) / focal[0], 1.3 * (vh / 2) / focal[1]); gl.uniform1i(U.u_tw, TW);
+  const k = S.scene.kernel;
+  gl.uniform1f(U.u_cut, k.alpha_cutoff); gl.uniform1f(U.u_dil, k.dilation); gl.uniform1f(U.u_qmax, k.q_max); gl.uniform1f(U.u_amax, k.alpha_max);
+  const sc = S.scene;
+  gl.uniform3fv(U.u_campos, V.pos); gl.uniform2f(U.u_ls, sc.log_scale_range[0], sc.log_scale_range[1]);
+  gl.uniform2f(U.u_c0, sc.color.c0_range[0], sc.color.c0_range[1]); gl.uniform1fv(U.u_shr, [...sc.sh.range[0], ...sc.sh.range[1]]); gl.uniform1f(U.u_fade, TEST ? Number(QS.get('fade') || 0) : fade);
+  gl.uniform1ui(U.u_hide, TEST ? Number(QS.get('hide') || 0) : cleanMode ? 2 : 0); gl.uniform3fv(U.u_refpos, refPos || V.pos);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, drawCount);
+  if (!TEST && lprog) drawPaths(V, [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2]]);
+}
+
+// ---------------------------------------------------------------- flight bounds (the pull back toward the recorded path)
+function bounds(p) {
+  const T = S.traj, G = S.ground;
+  let best = Infinity, bi = 0, bt = 0, bx = 0, by = 0;
+  for (let i = 0; i < T.length - 1; i++) {
+    const ax = T[i][0], ay = T[i][1], dx = T[i + 1][0] - ax, dy = T[i + 1][1] - ay;
+    const l2 = dx * dx + dy * dy;
+    let t = l2 > 1e-9 ? ((p[0] - ax) * dx + (p[1] - ay) * dy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + t * dx, qy = ay + t * dy, d2 = (p[0] - qx) ** 2 + (p[1] - qy) ** 2;
+    if (d2 < best) { best = d2; bi = i; bt = t; bx = qx; by = qy; }
+  }
+  const tz = T[bi][2] + bt * (T[bi + 1][2] - T[bi][2]);
+  const gz = G[bi] + bt * (G[bi + 1] - G[bi]);
+  return { d: Math.sqrt(best), qx: bx, qy: by, zMin: gz + 0.35, zFloor: gz + 0.12, zMax: Math.max(tz, gz + 1.5) + S.def.above };
+}
+let edgeLevel = 0;
+function applyBounds(dt) {
+  const b = bounds(cam.pos), R = S.def.radius, HARD = 3, p = cam.pos, v = cam.vel;
+  const eh = Math.max(0, b.d - R), eu = Math.max(0, p[2] - b.zMax), ed = Math.max(0, b.zMin - p[2]);
+  if (eh > 0) {
+    const nx = (b.qx - p[0]) / b.d, ny = (b.qy - p[1]) / b.d, g = 3 * eh + 2 * eh * eh;
+    v[0] += nx * g * dt; v[1] += ny * g * dt;
+    const out = -(v[0] * nx + v[1] * ny);
+    if (out > 0) { const k = 1 - Math.exp(-4 * dt); v[0] += nx * out * k; v[1] += ny * out * k; }
+    if (b.d > R + HARD) { const s = (R + HARD) / b.d; p[0] = b.qx - nx * b.d * s; p[1] = b.qy - ny * b.d * s; if (out > 0) { v[0] += nx * out; v[1] += ny * out; } }
+  }
+  if (eu > 0) { v[2] -= (3 * eu + 2 * eu * eu) * dt; if (v[2] > 0) v[2] *= Math.exp(-4 * dt); if (eu > HARD) { p[2] = b.zMax + HARD; if (v[2] > 0) v[2] = 0; } }
+  if (ed > 0) { v[2] += 40 * ed * dt; if (v[2] < 0) v[2] *= Math.exp(-12 * dt); if (p[2] < b.zFloor) { p[2] = b.zFloor; if (v[2] < 0) v[2] = 0; } }
+  edgeLevel = Math.min(1, Math.max(eh / HARD, eu / HARD, ed / 0.23));
+}
+
+// ---------------------------------------------------------------- input
+const keys = new Set();
+const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+const look = new Map();
+let rise = 0, glide = 0;
+function takeControl() { if (tour.on) stopFollow(); hideHint(); }
+addEventListener('keydown', (e) => {
+  if ($('start').hidden === false || !S) return;
+  const k = e.key.toLowerCase();
+  if (k === 't') { (tour.on && tour.path === 'robot') ? stopFollow() : follow('robot'); return; }
+  if (k === 'n') { (tour.on && tour.path === 'novel') ? stopFollow() : follow('novel'); return; }
+  if (k === 'r') { stopFollow(); resetView(); return; }
+  if (k === '?' || k === 'h') { $('help').hidden = !$('help').hidden; return; }
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'c', 'e', 'q', 'shift'].includes(k)) { keys.add(k); takeControl(); e.preventDefault(); }
+});
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => { keys.clear(); rise = 0; });
+let tap = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (!S) return;
+  tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+  canvas.setPointerCapture(e.pointerId); takeControl();
+  if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45 && joy.id === null) {
+    joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = 0; joy.y = 0;
+    const j = $('joy'); j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.style.display = 'block'; $('knob').style.transform = '';
+  } else look.set(e.pointerId, [e.clientX, e.clientY]);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId === joy.id) {
+    let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const r = Math.hypot(dx, dy), R = 52;
+    if (r > R) { dx *= R / r; dy *= R / r; }
+    joy.x = dx / R; joy.y = dy / R; $('knob').style.transform = `translate(${dx}px, ${dy}px)`;
+  } else if (look.has(e.pointerId)) {
+    const [x0, y0] = look.get(e.pointerId); look.set(e.pointerId, [e.clientX, e.clientY]);
+    const k = (e.pointerType === 'touch' ? 0.0062 : 0.0042);
+    cam.yaw -= (e.clientX - x0) * k; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch - (e.clientY - y0) * k));
+  }
+});
+function endPointer(e) {
+  if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; $('joy').style.display = 'none'; }
+  look.delete(e.pointerId);
+  if (e.type === 'pointerup' && tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 9 && performance.now() - tap.t < 400) pickPath(e.clientX, e.clientY);
+  tap = null;
+}
+canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('wheel', (e) => { if (!S) return; e.preventDefault(); takeControl(); glide += -Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) / 120; }, { passive: false });
+for (const [id, dir] of [['upBtn', 1], ['downBtn', -1]]) {
+  const b = $(id);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); takeControl(); rise = dir; b.classList.add('on'); });
+  const end = () => { rise = 0; b.classList.remove('on'); };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('lostpointercapture', end);
+}
+
+function nearestS(P, p) { let bi = 0, bd = Infinity; P.pos.forEach((q, i) => { const d = Math.hypot(...v3.sub(q, p)); if (d < bd) { bd = d; bi = i; } }); return P.arc[bi]; }
+// snap onto a path: blend smoothly from the current view onto it, then fly along it at the chosen speed
+function follow(name, s) {
+  const P = S.paths[name];
+  tour.on = true; tour.path = name; tour.s = s ?? nearestS(P, cam.pos);
+  tour.from = { pos: [...cam.pos], f: fwdOf(cam.yaw, cam.pitch) }; tour.blend = 0; tour.f = fwdOf(cam.yaw, cam.pitch);
+  cam.vel = [0, 0, 0]; updatePathButtons();
+}
+function stopFollow() { tour.on = false; updatePathButtons(); }
+function updatePathButtons() {
+  for (const [id, n, long, short] of [['robotBtn', 'robot', 'Robot path', 'Robot'], ['novelBtn', 'novel', 'Novel path', 'Novel']]) {
+    const on = tour.on && tour.path === n;
+    $(id).classList.toggle('active', on);
+    $(id).querySelector('span').textContent = on ? 'Pause' : (TOUCH ? short : long);
+  }
+}
+function pathAt(P, s) {
+  const A = P.arc; let lo = 0, hi = A.length - 1;
+  if (s >= A[hi]) return { p: P.pos[hi], f: P.fwd[hi], end: true };
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] <= s) lo = m; else hi = m; }
+  const t = (s - A[lo]) / Math.max(A[hi] - A[lo], 1e-9);
+  const lerp = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  return { p: lerp(P.pos[lo], P.pos[hi]), f: lerp(P.fwd[lo], P.fwd[hi]), end: false };
+}
+// tap on a dotted path line: snap onto the nearest point within reach of the finger
+function pickPath(clientX, clientY) {
+  if (!S) return false;
+  const V = viewMatrix(), rect = canvas.getBoundingClientRect(), sx = canvas.width / rect.width;
+  const px = (clientX - rect.left) * sx, py = (clientY - rect.top) * sx;
+  let best = null;
+  for (const name of ['robot', 'novel']) {
+    const P = S.paths[name];
+    for (let i = 0; i < P.pos.length; i++) {
+      const p = P.pos[i], c = V.R.map((r, k) => v3.dot(r, p) + V.t[k]);
+      if (c[2] < 0.3) continue;
+      const d = Math.hypot(focal[0] * c[0] / c[2] + ppx - px, focal[1] * c[1] / c[2] + ppy - py);
+      if (d < 28 * sx && (!best || d < best.d)) best = { name, s: P.arc[i], d };
+    }
+  }
+  if (best) { follow(best.name, best.s); return true; }
+  return false;
+}
+// clean mode: how far the view is from the recorded viewpoints (position and direction)
+function recordedMismatch() {
+  const f = fwdOf(cam.yaw, cam.pitch); let best = Infinity, near = Infinity;
+  for (let i = 0; i < S.traj.length; i++) {
+    const p = S.traj[i], dx = cam.pos[0] - p[0], dy = cam.pos[1] - p[1], dz = cam.pos[2] - p[2], d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 < near) { near = d2; refPos = p; }
+    if (d2 > 9) continue;
+    const ang = Math.acos(Math.max(-1, Math.min(1, v3.dot(f, S.fwd[i])))) * 180 / Math.PI;
+    best = Math.min(best, Math.sqrt(d2) / 1.2 + ang / 35);
+  }
+  return best;
+}
+const smooth01 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// ---------------------------------------------------------------- frame loop
+let last = performance.now(), frameMs = 16, lastManage = 0, hintTimer = 0;
+function step(now) {
+  requestAnimationFrame(step);
+  if (!S || TEST) return;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  frameMs = 0.95 * frameMs + 0.05 * dt * 1000;
+  if (tour.on) {
+    const P = S.paths[tour.path], vel = tour.speed * speedMul;
+    tour.s += vel * dt;
+    const q = pathAt(P, tour.s + vel * 0.25);
+    const a = 1 - Math.exp(-dt / 0.25), b = 1 - Math.exp(-dt / 0.6);
+    for (let k = 0; k < 3; k++) { cam.pos[k] += (q.p[k] - cam.pos[k]) * a; tour.f[k] += (q.f[k] - tour.f[k]) * b; }
+    if (tour.blend < 1) { // snapping: ease from where the viewer was onto the path
+      tour.blend = Math.min(1, tour.blend + dt / 1.4); const e = smooth01(0, 1, tour.blend);
+      for (let k = 0; k < 3; k++) { cam.pos[k] = tour.from.pos[k] + (q.p[k] - tour.from.pos[k]) * e; tour.f[k] = tour.from.f[k] + (q.f[k] - tour.from.f[k]) * e; }
+    }
+    const f = v3.norm(tour.f); cam.yaw = Math.atan2(f[1], f[0]); cam.pitch = Math.asin(Math.max(-1, Math.min(1, f[2])));
+    if (q.end) { stopFollow(); showHint('End of the path. You have the controls.', 3500); }
+  } else {
+    const { f, r } = camAxes(cam.yaw, cam.pitch);
+    let mf = 0, ms = 0, mu = rise;
+    if (keys.has('w') || keys.has('arrowup')) mf += 1; if (keys.has('s') || keys.has('arrowdown')) mf -= 1;
+    if (keys.has('d') || keys.has('arrowright')) ms += 1; if (keys.has('a') || keys.has('arrowleft')) ms -= 1;
+    if (keys.has(' ') || keys.has('e')) mu += 1; if (keys.has('c') || keys.has('q')) mu -= 1;
+    mf -= joy.y; ms += joy.x;
+    const speed = 1.6 * speedMul * (keys.has('shift') ? 3 : 1), acc = speed * 5;
+    const v = cam.vel;
+    for (let k = 0; k < 3; k++) v[k] += (f[k] * mf + r[k] * ms + (k === 2 ? mu : 0)) * acc * dt;
+    if (glide) { for (let k = 0; k < 3; k++) v[k] += f[k] * glide * speed * 0.9; glide = 0; }
+    const damp = Math.exp(-5 * dt); for (let k = 0; k < 3; k++) v[k] *= damp;
+    applyBounds(dt);
+    for (let k = 0; k < 3; k++) cam.pos[k] += v[k] * dt;
+  }
+  fade += ((cleanMode ? smooth01(0.6, 1.4, recordedMismatch()) : 0) - fade) * (1 - Math.exp(-dt / 0.35));
+  if (!tour.on) { $('edge').style.opacity = (0.85 * edgeLevel).toFixed(3); $('edgeMsg').style.opacity = edgeLevel > 0.15 ? '1' : '0'; }
+  else { $('edge').style.opacity = '0'; $('edgeMsg').style.opacity = '0'; }
+  const mv = [cam.pos[0], cam.pos[1], cam.pos[2], cam.yaw, cam.pitch];
+  if (!moveRef || tour.on || mv.some((x, k) => Math.abs(x - moveRef[k]) > 1e-4)) lastMove = now;
+  moveRef = mv;
+  const wasSharp = sharp; sharp = now - lastMove > 350;
+  if (wasSharp && !sharp) frameMs = 26;
+  // adaptive resolution on slow devices (not measured on the sharp frames of a still view)
+  if (!TEST && now > 4000 && !sharp && !wasSharp) {
+    if (frameMs > 42 && resScale > 0.55) { resScale *= 0.9; frameMs = 30; }
+    else if (frameMs < 18 && resScale < 1) { resScale = Math.min(1, resScale * 1.05); frameMs = 26; }
+  }
+  resize();
+  const V = viewMatrix();
+  if (lastSort) {
+    const moved = Math.hypot(...v3.sub(V.pos, lastSort.pos)), turned = 1 - v3.dot(V.R[2], lastSort.f);
+    if (moved > 0.03 || turned > 2e-5) needSort = true;
+  }
+  if (needSort) requestSort(V);
+  draw(V);
+  if (now - lastManage > 250) { lastManage = now; manageChunks(); }
+}
+
+// ---------------------------------------------------------------- UI
+function showHint(text, ms) { const h = $('hint'); h.textContent = text; h.hidden = false; h.style.opacity = '1'; clearTimeout(hintTimer); if (ms) hintTimer = setTimeout(hideHint, ms); }
+function hideHint() { const h = $('hint'); h.style.opacity = '0'; clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.hidden = true; }, 400); }
+$('robotBtn').onclick = () => (tour.on && tour.path === 'robot') ? stopFollow() : follow('robot');
+$('novelBtn').onclick = () => (tour.on && tour.path === 'novel') ? stopFollow() : follow('novel');
+function speedLabel() { $('speedBtn').textContent = (TOUCH ? '' : 'Speed ') + `${speedMul === 0.4 ? '0.4' : speedMul}x`; }
+$('speedBtn').onclick = () => { speedMul = speedMul === 3 ? 1 : speedMul === 1 ? 0.4 : 3; speedLabel(); };
+speedLabel();
+$('helpBtn').onclick = () => { $('help').hidden = false; };
+function blobLabel() { $('blobBtn').textContent = TOUCH ? 'Clean' : (cleanMode ? 'Clean on' : 'Clean off'); $('blobBtn').classList.toggle('on', cleanMode); }
+$('blobBtn').onclick = () => { cleanMode = !cleanMode; blobLabel(); };
+blobLabel();
+$('helpClose').onclick = () => { $('help').hidden = true; };
+$('sceneBtn').onclick = () => { stopFollow(); $('start').hidden = false; $('hud').hidden = $('bar').hidden = true; $('updown').hidden = true; };
+
+let chosen = (location.hash || '').slice(1);
+if (!SCENES[chosen]) chosen = 'red';
+const meta = {};
+async function buildStart() {
+  const list = $('sceneList'); list.innerHTML = '';
+  for (const [key, def] of Object.entries(SCENES)) {
+    const b = document.createElement('button'); b.className = 'scene' + (key === chosen ? ' sel' : '');
+    b.innerHTML = `<b></b><small></small><div class="size">&nbsp;</div>`;
+    b.querySelector('b').textContent = def.title; b.querySelector('small').textContent = def.sub;
+    b.onclick = () => { chosen = key; [...list.children].forEach((x) => x.classList.toggle('sel', x === b)); updateLoadLabel(); };
+    list.appendChild(b);
+    try {
+      const sc = await (await fetch(def.path + 'scene.json')).json();
+      const us = unitsOf(sc), tot = us.reduce((a, u) => a + u.n, 0);
+      // download for this device: the most important levels nearest to the start until the budget is reached
+      const p = sc.trajectory.pos[0];
+      const order = us.map((u) => [unitScore(u, p), u]).sort((a, c) => a[0] - c[0]);
+      let n = 0, bytes = sc.sh.bytes; for (const [d, c] of order) { if (c.level > 0 && d - DETAIL_PENALTY > DETAIL_RADIUS) continue; if (n + c.n > BUDGET) continue; n += c.n; bytes += c.bytes; }
+      meta[key] = { tot, n, mb: bytes / 1e6, all: (sc.bytes.stored || sc.bytes.gzip) / 1e6 };
+      b.querySelector('.size').textContent = `${(tot / 1e6).toFixed(2)} million Gaussians, ` + (n < tot ? `${meta[key].mb.toFixed(1)} MB to start, more as you fly` : `${meta[key].mb.toFixed(1)} MB`);
+    } catch (err) { b.querySelector('.size').textContent = 'Scene data not found'; }
+  }
+  updateLoadLabel();
+  const sd = navigator.connection && navigator.connection.saveData;
+  $('note').textContent = (sd ? 'Data saver is on. ' : '') + 'Nothing loads until you press Load. Works best over Wi-Fi.';
+}
+function updateLoadLabel() { const m = meta[chosen]; $('loadBtn').textContent = m ? `Load ${SCENES[chosen].title} (${m.mb.toFixed(0)} MB)` : 'Load 3D scene'; }
+$('loadBtn').onclick = async () => {
+  try {
+    if (!prog && !initGL()) return;
+    $('start').hidden = true; $('hud').hidden = $('bar').hidden = false; $('updown').hidden = !TOUCH;
+    if (!S || S.key !== chosen) { history.replaceState(null, '', '#' + chosen); await openScene(chosen); }
+    follow('robot');
+    showHint(TOUCH ? 'Flying the robot path at 3x. Tap the yellow dots for the novel path; touch anywhere else to take over.'
+                   : 'Flying the robot path at 3x. Click the yellow dots for the novel path; drag or press W A S D to take over.', 7000);
+  } catch (err) { fail('Could not start the viewer: ' + err.message); }
+};
+
+// ---------------------------------------------------------------- test harness (local only: ?test&scene=..&q=..&t=..&K=fx,fy,cx,cy,W,H)
+let testState = null;
+async function runTest() {
+  initGL();
+  $('start').hidden = true;
+  const key = QS.get('scene');
+  const q = QS.get('q').split(',').map(Number), t0 = QS.get('t').split(',').map(Number), K = QS.get('K').split(',').map(Number);
+  await openScene(key);
+  const R = quatRows(q), c = S.scene.center;
+  const o = [0, 1, 2].map((j) => -(R[0][j] * t0[0] + R[1][j] * t0[1] + R[2][j] * t0[2]) - c[j]);
+  const t = R.map((row) => -v3.dot(row, o));
+  testCam = { R, t, pos: o, fx: K[0], fy: K[1], cx: K[2], cy: K[3], W: K[4], H: K[5] };
+  cam.pos = o;
+  resize();
+  const t1 = performance.now();
+  while (S.resident < S.total) { manageChunks(); await new Promise((r) => setTimeout(r, 50)); }
+  const tLoad = performance.now() - t1;
+  testState = 'sorting'; requestSort(viewMatrix());
+  while (testState !== 'draw') await new Promise((r) => setTimeout(r, 20));
+  draw(viewMatrix()); gl.finish();
+  const px = new Uint8Array(vw * vh * 4); gl.readPixels(0, 0, vw, vh, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const nm = encodeURIComponent(QS.get('name') || 'out'), CH = 1 << 20;
+  for (let o = 0, k = 0; o < px.length; o += CH, k++) await fetch(`/part?name=${nm}&k=${k}`, { method: 'POST', body: px.slice(o, o + CH) });
+  await fetch(`/result?name=${nm}&w=${vw}&h=${vh}&drawn=${drawCount}&load_ms=${tLoad.toFixed(0)}`, { method: 'POST', body: '' });
+  document.title = 'DONE';
+}
+
+addEventListener('resize', () => { needSort = true; });
+if (TEST) runTest().catch((e) => { fetch('/result?name=error&msg=' + encodeURIComponent(String(e && e.stack || e)), { method: 'POST', body: '' }); });
+else { buildStart().then(() => { if (QS.has('autoload')) $('loadBtn').click(); }); requestAnimationFrame(step); }
+</script>
+</body>
+</html>

@@ -13,7 +13,8 @@
 <meta property="og:url" content="https://www.turcantuna.com/jetfast/">
 <meta property="og:image" content="https://www.turcantuna.com/jetfast/media/hero_v2_poster.webp">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="JetFast: online LiDAR–RGB Gaussian mapping for embedded mobile robotics.">
+<script>try { var jfT = localStorage.getItem("jf-theme"); } catch (e) { jfT = null; } document.documentElement.setAttribute("data-theme", jfT === "light" ? "light" : "dark");</script>
+<meta name="description" content="JetFast: online LiDAR–RGB Gaussian mapping for mobile robotics.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
@@ -46,12 +47,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #0d1014; --ink: #ffffff; --line: rgba(255, 255, 255, .18); --line-strong: rgba(255, 255, 255, .6); --panel: #161b21;
-    --band: #000000; --jf: #2b9be0; --jf-soft: rgba(43, 155, 224, .2); --orin-fast: #b9e1fa; --orin-ultra: #1f6ea6; color-scheme: dark;
+    --band: #0d1014; --jf: #2b9be0; --jf-soft: rgba(43, 155, 224, .2); --orin-fast: #b9e1fa; --orin-ultra: #1f6ea6; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #0d1014; --ink: #ffffff; --line: rgba(255, 255, 255, .18); --line-strong: rgba(255, 255, 255, .6); --panel: #161b21;
-  --band: #000000; --jf: #2b9be0; --jf-soft: rgba(43, 155, 224, .2); --orin-fast: #b9e1fa; --orin-ultra: #1f6ea6; color-scheme: dark;
+  --band: #0d1014; --jf: #2b9be0; --jf-soft: rgba(43, 155, 224, .2); --orin-fast: #b9e1fa; --orin-ultra: #1f6ea6; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 12px); }
@@ -69,7 +70,7 @@ h2 { font-size: var(--s3); font-weight: 780; font-stretch: 118%; line-height: 1.
 h3 { font-size: var(--s1); font-weight: 720; font-stretch: 110%; line-height: 1.2; }
 p { margin: 0; }
 .prose p + p { margin-top: .85em; }
-.prose { max-width: 66ch; }
+.prose { max-width: none; }
 sup { font-size: .62em; line-height: 0; }
 
 /* ---------- navigation ---------- */
@@ -159,7 +160,8 @@ section.s { padding-block: clamp(56px, 8vw, 104px); border-bottom: 1px solid var
 .fig { min-width: 0; }
 .fig-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin-bottom: 14px; }
 .fig-head h3 { max-width: 34ch; }
-.cap { margin-top: 12px; font-size: 14.5px; line-height: 1.5; max-width: 80ch; }
+.cap { margin-top: 12px; font-size: 14.5px; line-height: 1.5; }
+@media (min-width: 981px) { .cap-r { margin-left: calc((100% - 56px) / 3 + 56px); } }
 .cap b { font-weight: 600; }
 
 /* segmented controls */
@@ -256,7 +258,7 @@ input[type="range"] { accent-color: var(--jf); width: 100%; }
 @media (max-width: 620px) { .cmp-scores { grid-template-columns: 1fr; } .cmp-scores > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } .cmp-scores > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* ---------- results table ---------- */
-table.res { border-collapse: collapse; width: 100%; min-width: 980px; font: 500 13.5px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+table.res { border-collapse: collapse; width: 100%; min-width: 980px; font: 400 13.5px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
 table.res th, table.res td { padding: 7px 6px; text-align: center; white-space: nowrap; }
 table.res thead th { font: 600 12.5px var(--mono); border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
 table.res thead tr:first-child th { border-bottom: 1px solid var(--line); font: 700 13px var(--text); }
@@ -265,7 +267,7 @@ table.res td.grp { border-left: 1.5px solid var(--ink); }
 table.res th:first-child, table.res td:first-child { text-align: left; padding-left: 0; }
 table.res tbody tr { border-bottom: 1px solid var(--line); }
 table.res tbody tr:hover { background: var(--panel); }
-table.res td.b { font-weight: 700; }
+table.res td.b { font-weight: 800; }
 table.res td.u { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 table.res td.jfc { background: var(--jf-soft); }
 table.res tr.off td:first-child::after { content: " \2020"; }
@@ -285,6 +287,18 @@ table.res th button:hover { text-decoration: underline; }
 .pair video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #111; }
 .pair figcaption { margin-top: 10px; font-size: 14.5px; line-height: 1.45; display: flex; gap: 10px; align-items: baseline; }
 .pair figcaption b { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.fly-ctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; align-self: end; }
+.fly-view { grid-column: 1 / -1; position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 84vh; background: #000; border: 1px solid var(--band-line); }
+.fly-view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+#fly .cap { margin-top: 0; }
+.fly-keys h3 { font: 600 12px/1.2 var(--mono); letter-spacing: .09em; text-transform: uppercase; margin: 0 0 12px; }
+.fly-keys dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 16px; margin: 0; font-size: 14.5px; line-height: 1.45; }
+.fly-keys dt { font-weight: 600; white-space: nowrap; }
+.fly-keys dd { margin: 0; }
+.fly-keys kbd { font: 500 12.5px/1 var(--mono); border: 1px solid var(--band-ink); border-radius: 3px; padding: 2px 5px; }
+.fly-keys .touch { display: none; }
+@media (pointer: coarse) { .fly-keys .mouse { display: none; } .fly-keys .touch { display: block; } }
+@media (max-width: 760px) { .fly-view { aspect-ratio: auto; height: 78vh; height: 78svh; } }
 .band .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--band-line); margin-top: 26px; }
 .band .facts div { padding: 14px 14px 0 0; }
 .band .facts div + div { padding-left: 14px; border-left: 1px solid var(--band-line); }
@@ -294,9 +308,9 @@ table.res th button:hover { text-decoration: underline; }
 @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } .band .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .band .facts div:nth-child(3) { padding-left: 0; border-left: 0; } }
 
 /* ---------- onboard highlight ---------- */
-.spot-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 56px; align-items: end; margin-bottom: 36px; }
+.spot-head { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px 56px; align-items: end; margin-bottom: 36px; }
 .spot-head .kicker { margin-bottom: 18px; }
-.spot-head p.claim { font-size: 19px; line-height: 1.5; max-width: 60ch; }
+.spot-head p.claim { font-size: 19px; line-height: 1.5; max-width: none; }
 .legend.big { gap: 8px 24px; font-size: 15px; font-weight: 500; }
 .legend.big svg { width: 16px; height: 16px; flex: none; }
 @media (max-width: 900px) { .spot-head { grid-template-columns: minmax(0, 1fr); } }
@@ -313,10 +327,11 @@ table.res th button:hover { text-decoration: underline; }
 .tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 0; border-top: 1.5px solid var(--ink); border-left: 1px solid var(--line); }
 .track { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 12px 10px; min-width: 0; }
 .track h4 { margin: 0; font: 700 14.5px var(--mono); }
-.track h4 span { display: block; font: 500 11.5px var(--mono); margin-top: 2px; }
+.track h4 span { display: block; font: 500 11.5px var(--mono); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .track svg { width: 100%; aspect-ratio: 1; display: block; margin: 6px 0; }
 .track p { font-size: 12.5px; line-height: 1.4; }
 .track .rob { font-weight: 600; }
+.track svg text { fill: var(--ink); }
 .robotfig { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 28px; align-items: end; }
 .robotfig img { width: 100%; height: 330px; object-fit: cover; object-position: 50% 60%; display: block; }
 @media (min-width: 1180px) { .tracks { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
@@ -332,7 +347,10 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
 .lb img { max-width: min(1400px, 100%); max-height: 100%; object-fit: contain; background: #fff; }
 .lb button { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: var(--gutter-r); }
 
-/* ---------- phone: figures centred, running text justified ---------- */
+/* ---------- running text justified at every width; on phones, figures centred ---------- */
+.claim, .cap, .prose p, .abstract p, .block .lead p, .cmp-note, .stat .ctx, .pair figcaption span, .contribs li > span:not(.n) {
+  text-align: justify; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 7 3 3; -webkit-hyphenate-limit-before: 3; -webkit-hyphenate-limit-after: 3;
+}
 .legend.col { flex-direction: column; align-items: flex-start; gap: 8px; }
 @media (max-width: 760px) {
   .claim, .cap, .prose p, .abstract p, .block .lead p, .cmp-note, .stat .ctx, .pair figcaption span, .contribs li > span:not(.n) {
@@ -340,7 +358,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
   }
   .fig-head > h3, .fig-head > span { flex: 1 1 100%; max-width: none; }
   .fig-head > span { text-align: justify; }
-  .fig-head, .legend, .ctrl-row, .cbar, .thumbs { justify-content: center !important; }
+  .fig-head, .legend, .ctrl-row, .cbar, .thumbs, .fly-ctrl { justify-content: center !important; }
   .fig-head > span:empty { display: none; }
   .fig-head.end { justify-content: flex-end !important; }
   .ctrl-row { text-align: center; }
@@ -367,6 +385,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
       <li><a href="#method">Method</a></li>
       <li><a href="#results">Results</a></li>
       <li><a href="#robot">Robot</a></li>
+      <li><a href="#fly">Flythrough</a></li>
       <li><a href="#ablations">Ablations</a></li>
       <li><a href="#data">Data</a></li>
       <li><a href="#cite">Cite</a></li>
@@ -386,7 +405,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
     <div class="hud" id="heroHud">
       <div class="chips">
         <span class="chip" id="heroSeq"><b>PAL</b> Pallets, wheeled-legged robot</span>
-        <span class="chip" id="heroGs"><b class="num">1.90 M</b> Gaussians</span>
+        <span class="chip" id="heroGs"><b class="num">1.65 M</b> Gaussians</span>
       </div>
       <div class="reel" id="heroReel" role="group" aria-label="Recordings in the video"></div>
     </div>
@@ -395,7 +414,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
       <div>
         <p class="kicker" style="margin-bottom:16px">LiDAR + camera, online, onboard</p>
         <h1>JetFast</h1>
-        <p class="sub">Online LiDAR–RGB Gaussian mapping for embedded mobile robotics</p>
+        <p class="sub">Online LiDAR–RGB Gaussian mapping for mobile robotics</p>
         <p class="authors">
           <span><a href="https://scholar.google.com/citations?user=k31q-owAAAAJ" target="_blank" rel="noopener">Turcan Tuna</a><sup>*1</sup></span><span>Elliot Irving<sup>*1</sup></span><span><a href="https://scholar.google.com/citations?user=0c3joqgAAAAJ" target="_blank" rel="noopener">Maximum Wilder-Smith</a><sup>1</sup></span><span><a href="https://scholar.google.com/citations?user=aB04078AAAAJ" target="_blank" rel="noopener">Vaishakh Patil</a><sup>1</sup></span><span><a href="https://scholar.google.com/citations?user=U4kKRdMAAAAJ" target="_blank" rel="noopener">Luca Carlone</a><sup>2</sup></span><span><a href="https://scholar.google.com/citations?user=DO3quJYAAAAJ" target="_blank" rel="noopener">Marco Hutter</a><sup>1</sup></span><span><a href="https://scholar.google.com/citations?user=r79fGI0AAAAJ" target="_blank" rel="noopener">Lukas Rosenberger Schmid</a><sup>†2,3</sup></span><span><a href="https://scholar.google.com/citations?user=aOns5HQAAAAJ" target="_blank" rel="noopener">Cesar Cadena</a><sup>†1</sup></span>
         </p>
@@ -419,24 +438,24 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
 <section class="numbers" aria-label="Headline results">
   <div class="wrap">
     <div class="stat">
-      <div class="big"><span data-count="3.6" data-dec="1">3.6</span><small>×</small></div>
+      <div class="big"><span data-count="4.1" data-dec="1">4.1</span><small>×</small></div>
       <div class="lbl">faster mapping than Gaussian-LIC2 on an RTX 3090</div>
-      <div class="ctx">56 min of recordings, mapped in 64 min by JetFast and in 3.8 h by Gaussian-LIC2.</div>
+      <div class="ctx">56 min of recordings, mapped in 56 min by JetFast and in 3.8 h by Gaussian-LIC2; up to 7× on a single recording, with 4.5 to 9× less memory.</div>
     </div>
     <div class="stat">
-      <div class="big"><span data-count="2.9" data-dec="1">2.9</span><small>×</small></div>
+      <div class="big"><span data-count="2.8" data-dec="1">2.8</span><small>×</small></div>
       <div class="lbl">lower depth error than Gaussian-LIC2</div>
-      <div class="ctx">Geometric mean over 14 evaluations; up to 13× lower on KEB04.</div>
+      <div class="ctx">Geometric mean over the 14 sequences; up to 13× lower on KEB04.</div>
     </div>
     <div class="stat">
-      <div class="big"><span data-count="14" data-dec="0">14</span><small>/14</small></div>
-      <div class="lbl">evaluations with the best LPIPS and depth error</div>
-      <div class="ctx">Against Gaussian-LIC2, GS-LIVM, and GS-LIVO, with PSNR on par (mean difference 0.22 dB).</div>
+      <div class="big"><small>All&nbsp;</small><span data-count="14" data-dec="0">14</span></div>
+      <div class="lbl">sequences with the best LPIPS and depth error</div>
+      <div class="ctx">Against Gaussian-LIC2, GS-LIVM, and GS-LIVO, with PSNR on par (median 0.29 dB higher than Gaussian-LIC2).</div>
     </div>
     <div class="stat">
-      <div class="big"><span data-count="14" data-dec="0">14</span><small>/14</small></div>
-      <div class="lbl">sequences mapped at the input rate on a Jetson AGX Orin</div>
-      <div class="ctx">GS-LIVO falls behind on 10. The ultrafast profile keeps up while leaving a third to half of the GPU free.</div>
+      <div class="big"><small>All&nbsp;</small><span data-count="14" data-dec="0">14</span></div>
+      <div class="lbl">sequences mapped faster than the sensor rate on a Jetson AGX Orin</div>
+      <div class="ctx">GS-LIVO falls behind on 10. The ultrafast profile does so too, leaving a third to half of the GPU free.</div>
     </div>
   </div>
 </section>
@@ -448,16 +467,16 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
         <p class="kicker">Jetson AGX Orin 64 GB</p>
         <h2>Onboard</h2>
       </div>
-      <p class="claim">On a Jetson AGX Orin 64 GB, JetFast keeps up with the input on all 14 sequences. With a fifth to a quarter of the training iterations of the RTX 3090 run, its depth error stays close to that on the desktop. The ultrafast profile does the same while it leaves a third to half of the GPU to the other modules of the robot.</p>
+      <p class="claim">On a Jetson AGX Orin 64 GB, JetFast runs faster than the sensor rate on all 14 sequences. With roughly a fifth of the training iterations of the RTX 3090 run, its depth error stays close to that on the desktop, except on CBD03. The ultrafast profile does the same while it leaves a third to half of the GPU to the other modules of the robot.</p>
     </div>
     <div class="fig">
       <div class="legend big" style="margin-bottom:14px">
-        <span><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6" style="fill:var(--jf)"/></svg>RTX 3090, quality profile</span>
-        <span><svg viewBox="-8 -8 16 16" aria-hidden="true"><rect x="-5.5" y="-5.5" width="11" height="11" style="fill:var(--orin-fast)"/></svg>AGX Orin, fast profile</span>
+        <span><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="6" style="fill:var(--jf)"/></svg>RTX 3090</span>
+        <span><svg viewBox="-8 -8 16 16" aria-hidden="true"><rect x="-5.5" y="-5.5" width="11" height="11" style="fill:var(--orin-fast)"/></svg>AGX Orin</span>
         <span><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0 -6.5 L6.5 5 L-6.5 5 Z" style="fill:var(--orin-ultra)"/></svg>AGX Orin, ultrafast profile</span>
       </div>
       <div id="orinPlot"></div>
-      <p class="cap">One row per sequence; hover a row for its values. GPU utilization is the mean over the online run on the AGX Orin. The RTX 3090 run trains a minimum number of iterations per keyframe, the AGX Orin as many as the input allows, so the rows compare the profiles, not the hardware. Iterations, Gaussians, and depth L1 on logarithmic axes. † Off-trajectory evaluations. Mean: over the 12 mapped sequences.</p>
+      <p class="cap cap-r">One row per sequence, each value the mean of three runs; hover a row for its values. GPU utilization is the mean over the online run on the AGX Orin. On both platforms, JetFast trains as many iterations as the input allows, so the rows show what each platform reaches while running faster than the sensor rate, not the hardware at equal work. Iterations, Gaussians, and depth L1 on logarithmic axes. † Off-trajectory evaluations. Mean: over the 12 mapped sequences.</p>
     </div>
   </div>
 </section>
@@ -467,7 +486,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
     <div class="s-head"><div class="pin">
       <p class="kicker">RTX 3090</p>
       <h2>Mapping time</h2>
-      <p class="claim">On an RTX 3090, JetFast maps each recording in about the time it took to record it. Gaussian-LIC2, the strongest baseline, takes up to 7 times as long.</p>
+      <p class="claim">On an RTX 3090, JetFast maps each recording in the time it took to record it. Gaussian-LIC2, the strongest baseline, takes up to 7 times as long.</p>
     </div></div>
     <div class="s-body">
       <div class="fig">
@@ -483,7 +502,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
           </div>
         </div>
         <div id="race"></div>
-        <p class="cap">Each row is one evaluation, played at 600× speed. A bar grows while the method is still mapping and stops when its map is final. <b>KEB04</b> and <b>BLE</b> are off-trajectory evaluations (rendered from views far from the mapped path). JetFast exceeds the sensor time on HKU1, HKU00, HKU01, and EIG2, where its quality profile enforces a minimum number of iterations per keyframe.</p>
+        <p class="cap">Each row is one evaluation, played at 600× speed. A bar grows while the method is still mapping and stops when its map is final. <b>KEB04</b> and <b>BLE</b> are off-trajectory evaluations (rendered from views far from the mapped path). JetFast finishes at the end of every recording, and its map is final when the input ends.</p>
       </div>
     </div>
   </div>
@@ -496,15 +515,15 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
     </div></div>
     <div class="s-body">
       <div class="abstract prose">
-        <p>Mobile robots need photorealistic, metrically accurate scene representations, built online on embedded hardware, as an explicit memory for any downstream application. While recent methods based on 3D Gaussian splatting show progress in photorealism, progress toward geometrically correct representations that run on edge compute has been limited.</p>
-        <p>JetFast is a fast LiDAR–RGB Gaussian splatting framework that incrementally builds such a representation from camera images and LiDAR point clouds. To cut the per-iteration cost of wide Gaussian footprints, it rasterizes Gaussians with a compact Epanechnikov kernel and a higher alpha cutoff. Each iteration then updates only the Gaussians in view and backpropagates only through the image sub-tiles they reach, so its cost follows the view, not the map. To resolve surfaces, JetFast aligns new Gaussians with the image structure and inserts them until each pixel holds enough Gaussians, not enough opacity.</p>
-        <p>Across nearly an hour of handheld, backpack, and legged-robot recordings from six datasets, JetFast maps 3.6 times faster than Gaussian-LIC2 on an RTX 3090, lowers the depth error by a factor of 2.9 on average, and attains the best perceptual similarity on all 14 sequences. On a Jetson AGX Orin, it keeps up with the sensor input on all 14 sequences.</p>
+        <p>Building photorealistic and metrically accurate scene representations online on embedded hardware could enable novel forms of explicit memory for robotics. While recent 3D Gaussian splatting methods show progress in photorealism, progress toward geometrically correct representations on edge compute has been limited.</p>
+        <p>This work presents JetFast, a fast LiDAR–RGB Gaussian splatting framework that incrementally builds such a representation from camera images and LiDAR scans. To reduce the per-iteration cost of wide Gaussian footprints, JetFast rasterizes with a compact Epanechnikov kernel, enabling a high alpha cutoff. Each iteration updates only the visible Gaussians and backpropagates only through the sub-tiles they reach, so its cost follows the camera view, not the map. Map growth is limited by the number of Gaussians per pixel, not by their accumulated opacity. Smaller contributions include image-aligned initialization and an adapted necessity criterion.</p>
+        <p>Across nearly an hour of handheld, backpack, and legged-robot recordings from six datasets, JetFast processes all 14 sequences on a Jetson AGX Orin without queuing measurements, unlike GS-LIVO, and a lighter configuration does so, leaving a third to half of the GPU free. Against Gaussian-LIC2, the strongest baseline, shown only on desktop GPUs, JetFast achieves on-par or better visual quality on an RTX 3090, the best perceptual similarity on every sequence, and up to 13-fold lower depth error. It does so in real time, whereas Gaussian-LIC2 needs up to 7 times the data duration, 4.5 to 9 times the memory, and up to 8 times as many Gaussians. The code and in-house datasets will be released.</p>
       </div>
       <ol class="contribs">
-        <li><span class="n">01</span><span><b>Epanechnikov rasterization with a higher alpha cutoff.</b> A compact kernel whose covariance matches the Gaussian, with a footprint that stays bounded for any cutoff.</span><a href="#m-kernel">Kernel ↓</a></li>
-        <li><span class="n">02</span><span><b>View-local optimization with sub-tile binning.</b> Each iteration differentiates and updates only the Gaussians in view; the backward pass runs on 8×8 px sub-tiles.</span><a href="#m-subtile">Sub-tiles ↓</a></li>
-        <li><span class="n">03</span><span><b>LiDAR–RGB insertion and growth control.</b> Gaussians are born at LiDAR returns, shaped by the image structure, and added until each pixel holds enough of them.</span><a href="#m-insert">Insertion ↓</a></li>
-        <li><span class="n">04</span><span><b>Validation on real robots.</b> 14 evaluations from six datasets, on an RTX 3090 and onboard a Jetson AGX Orin, including a wheeled-legged and a walking quadruped.</span><a href="#onboard">Onboard ↑</a></li>
+        <li><span class="n">01</span><span><b>Epanechnikov rasterization.</b> A compact kernel matched to the covariance of the projected Gaussian, with a higher alpha cutoff than 3DGS, limits each splat to a small ellipse and shortens every training iteration.</span><a href="#m-kernel">Kernel ↓</a></li>
+        <li><span class="n">02</span><span><b>Sub-tile binning and view-local optimization.</b> The backward pass runs on the 8×8&nbsp;px sub-tiles a splat touches, and each iteration differentiates and updates only the Gaussians in view.</span><a href="#m-subtile">Sub-tiles ↓</a></li>
+        <li><span class="n">03</span><span><b>Growth control.</b> New Gaussians are placed at LiDAR returns, and map growth is limited by the number of splats blended at a pixel, which, unlike the accumulated opacity, does not saturate before a surface is resolved.</span><a href="#m-insert">Insertion ↓</a></li>
+        <li><span class="n">04</span><span><b>Integrated system and real-world validation.</b> One complete mapping system for mobile robots, evaluated on 14 sequences from six datasets, including a wheeled-legged and a walking quadruped, on an RTX 3090 and onboard a Jetson AGX Orin at the same image resolution.</span><a href="#onboard">Onboard ↑</a></li>
       </ol>
     </div>
   </div>
@@ -520,7 +539,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
     <div class="s-body">
       <div class="fig">
         <div class="pipe" id="pipe"></div>
-        <p class="cap">Top: the four stages; numbers mark the contributions below. Bottom: what passes each step on PAL (RTX 3090, the reported run). Over the GPU memory budget, inactive keyframes and then least-recently-used chunks are paged to disk, and paged back in when a selected view needs them.</p>
+        <p class="cap">Top: the four stages; numbers mark the contributions below. Bottom: what passes each step on PAL (RTX 3090, the first of the three reported runs). Over the GPU memory budget, inactive keyframes and then least-recently-used chunks are paged to disk, and paged back in when a selected view needs them.</p>
       </div>
 
       <article class="block" id="m-kernel">
@@ -530,7 +549,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
             <h3>Epanechnikov kernel, higher alpha cutoff</h3>
             <p>3DGS draws each splat with a Gaussian profile and keeps every pixel down to an alpha of 1/255, so splats spread wide. JetFast uses the Epanechnikov profile <span class="mono">max(1&#8239;−&#8239;q/6,&#8239;0)</span>, which has the same covariance, and an alpha cutoff of 0.02. No splat reaches beyond <span class="mono">q&#8239;=&#8239;6</span>.</p>
           </div>
-          <div class="fact"><strong>31–55&#8239;%</strong><span>less time per training iteration than with the kernel and cutoff of 3DGS (RTX 3090, six sequences), most of it from the cutoff</span></div>
+          <div class="fact"><strong>31–55&#8239;%</strong><span>less time per training iteration than with the kernel and cutoff of 3DGS at the same map size (RTX 3090, six sequences), most of it from the cutoff</span></div>
         </div>
         <div class="viz">
           <div class="viz-box">
@@ -548,7 +567,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
             <h3>Sub-tile binning</h3>
             <p>Rasterizers bin each splat into the 16×16&#8239;px tiles it touches, and the backward pass visits every pixel of these tiles. JetFast bins splats into 8×8&#8239;px sub-tiles: the forward render stays bit-identical, and the backward pass skips most empty pixels.</p>
           </div>
-          <div class="fact"><strong>−53&#8239;%</strong><span>backward-pass time on the AGX Orin, for 25&#8239;% more training iterations (22&#8239;% on the RTX 3090)</span></div>
+          <div class="fact"><strong id="subtileBwd">−52&#8239;%</strong><span>backward-pass time on the AGX Orin, for 29&#8239;% more training iterations (22&#8239;% on the RTX 3090)</span></div>
         </div>
         <div class="viz">
           <div class="viz-box">
@@ -563,9 +582,9 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
           <div class="lead">
             <span class="kicker">02&ensp;Training: update</span>
             <h3>View-local optimization</h3>
-            <p>The map is kept in 10&#8239;m chunks. Each iteration gathers the Gaussians of the chunks in view, differentiates only those and runs Adam only on their entries, so its cost follows the view, not the map. GPU residency of the chunks is adapted from DiskChunGS.</p>
+            <p>The map is kept in 10&#8239;m chunks. Each iteration gathers the visible Gaussians of the chunks in view, differentiates only those and runs Adam only on their entries, so its cost follows the view, not the map. GPU residency of the chunks is adapted from DiskChunGS.</p>
           </div>
-          <div class="fact"><strong>11–21&#8239;%</strong><span>less time per iteration than dense gradients with dense or masked Adam (RTX 3090, CBD01 and OBS01)</span></div>
+          <div class="fact"><strong>7–26&#8239;%</strong><span>longer iterations with dense gradients and dense or masked Adam (CBD01 and OBS01, RTX 3090 and AGX Orin)</span></div>
         </div>
         <div class="viz">
           <div class="viz-box">
@@ -575,7 +594,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
               <button class="tool" id="mapPause" type="button">Pause</button>
             </div>
           </div>
-          <p class="cap">Final map of PAL from above (a sample of its 1.90 M Gaussians) and the camera path of the robot. Blue: the Gaussians in a schematic view of 80° and 20&#8239;m; outlined: their chunks.</p>
+          <p class="cap">Final map of PAL from above (a sample of the 1.65 M Gaussians of one run) and the camera path of the robot. Blue: the Gaussians in a schematic view of 80° and 20&#8239;m; outlined: their chunks.</p>
         </div>
       </article>
 
@@ -583,10 +602,10 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
         <div class="txt">
           <div class="lead">
             <span class="kicker">03&ensp;Insertion</span>
-            <h3>LiDAR–RGB insertion and growth control</h3>
-            <p>New Gaussians start at sampled LiDAR returns, flat along the surface normal and stretched along the image structure. A pixel takes new Gaussians until a set number contribute to it (the contributor limit). An opacity threshold stops earlier, as soon as a few opaque Gaussians cover the pixel.</p>
+            <h3>Growth control</h3>
+            <p>New Gaussians start at sampled LiDAR returns, flat along the LiDAR normal and stretched along the image structure. A pixel takes new Gaussians until a set number contribute to it (the contribution limit); an opacity threshold would stop as soon as a few opaque Gaussians cover it. A necessity criterion (after RTG-SLAM) keeps only those where the render misses the scene, and an opacity regularization (after AdamW-GS) fades redundant ones until pruning removes them.</p>
           </div>
-          <div class="fact"><strong>82–328&#8239;k</strong><span>Gaussians on CBD01 for contributor limits of 5 to 15; with an opacity threshold, below 207&#8239;k even at 0.999</span></div>
+          <div class="fact"><strong>82–328&#8239;k</strong><span>Gaussians on CBD01 for contribution limits of 5 to 15; with an opacity threshold, below 207&#8239;k even at 0.999</span></div>
         </div>
         <div class="viz">
           <div class="viz-box"><div id="growthPlot"></div></div>
@@ -601,7 +620,6 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
             <h3>Hit-interval loss</h3>
             <p>A depth loss fixes only the weighted mean depth along a ray, so Gaussians in front of and behind the surface can cancel out. The hit-interval loss pulls the compositing weight into a narrow interval around each LiDAR return.</p>
           </div>
-          <div class="fact"><strong>−12&#8239;%</strong><span>depth error on CBD01 at unchanged PSNR and LPIPS; a ±0.05&#8239;m interval lowers it by a further 7&#8239;%</span></div>
         </div>
         <div class="viz">
           <div class="viz-box"><div id="rayPlot"></div>
@@ -638,6 +656,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
             <button type="button" aria-pressed="false" data-v="ssim">SSIM ↑</button>
             <button type="button" aria-pressed="false" data-v="rtf">Mapping time ↓</button>
             <button type="button" aria-pressed="false" data-v="gaussians">Gaussians ↓</button>
+            <button type="button" aria-pressed="false" data-v="memory">Memory ↓</button>
           </div>
         </div>
         <div id="dots"></div>
@@ -669,7 +688,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
           <div class="cmp-scores" id="cmpScores"></div>
           <div class="thumbs" id="cmpThumbs"></div>
         </div>
-        <p class="cap">Held-out: a camera image that neither JetFast nor Gaussian-LIC2 trained on. Training: a camera image that JetFast trained on (the line below the image says whether Gaussian-LIC2 did). Interpolated: midway between two training views and 0.5 m to the side. Raised: 1 m behind and 0.5 m above a training view, looking the same way. No camera image exists for the last two, so they have no scores. Paper view: a view shown in the paper, with GS-LIVO (final map) and GS-LIVM. Views other than the paper views are picked by eye among several candidates; the held-out and training candidates are frames on which both JetFast and Gaussian-LIC2 score better than their own median, with little sky and a sharp camera image. Scores: computed on the shown images with the evaluator of the paper, on its evaluation mask. Depth: rendered depth on a log colour scale (turbo). Depth error: absolute difference to the reference depth, 0 m (black) to 1 m (yellow). Light gray: no reference depth (sky, out of range). On TANKS and TRUCK, the Gaussian-LIC2 map is that of a second run with the same configuration.</p>
+        <p class="cap">Held-out: a camera image that neither JetFast nor Gaussian-LIC2 trained on. Training: a camera image that JetFast trained on (the line below the image says whether Gaussian-LIC2 did). Interpolated: midway between two training views and 0.5 m to the side. Raised: 1 m behind and 0.5 m above a training view, looking the same way. No camera image exists for the last two, so they have no scores. Paper view: a view shown in the paper, with GS-LIVO (final map) and GS-LIVM. Views other than the paper views are picked by eye among several candidates; the held-out and training candidates are frames on which both JetFast and Gaussian-LIC2 score better than their own median, with little sky and a sharp camera image. Scores: computed on the shown images with the evaluator of the paper, on its evaluation mask. Depth: rendered depth on a log color scale (turbo). Depth error: absolute difference to the reference depth, 0 m (black) to 1 m (yellow). Light gray: no reference depth (sky, out of range). On TANKS and TRUCK, the Gaussian-LIC2 map is that of a second run with the same configuration.</p>
       </div>
     </div>
   </div>
@@ -677,7 +696,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
     <div class="fig">
       <div class="fig-head"><h3>All numbers</h3><span style="font-size:14px">Click a column head to sort.<span class="only-narrow"> Swipe sideways for all columns.</span></span></div>
       <div class="scroll-x"><table class="res" id="resTable"></table></div>
-      <p class="cap">Mean over the held-out views of each evaluation. <b>Bold</b>: best; <u>underlined</u>: second best. † Off-trajectory evaluations. Mapping time is the real-time factor: mapping time divided by sensor time. Shaded: JetFast.</p>
+      <p class="cap cap-r">Mean over the held-out views of each evaluation<span id="runNote"></span>. <b>Bold</b>: best; <u>underlined</u>: second best. † Off-trajectory evaluations. Mapping time is the real-time factor: mapping time divided by sensor time. Memory: peak GPU memory plus peak host memory of the mapping process. Shaded: JetFast.</p>
     </div>
   </div>
 </section>
@@ -704,18 +723,67 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
   </div>
 </section>
 
+<section class="band" id="fly">
+  <div class="wrap s-grid">
+    <div class="s-head"><div class="pin">
+      <p class="kicker">In the browser</p>
+      <h2>Flythrough</h2>
+      <p class="claim">Fly through two final JetFast maps right here: press Load, then fly freely or follow the path of the robot.</p>
+    </div></div>
+    <div class="s-body fly-ctrl">
+      <div class="seg" id="flySeg">
+        <button type="button" aria-pressed="true" data-v="pallets"><b>PAL</b>&ensp;Pallets</button>
+        <button type="button" aria-pressed="false" data-v="red"><b>RED</b>&ensp;Red Sculpture</button>
+      </div>
+      <button class="btn" id="flyFull" type="button">Full screen</button>
+      <a class="btn" id="flyTab" href="flythrough/#pallets" target="_blank" rel="noopener">Open in a new tab</a>
+    </div>
+    <div class="fly-view"><iframe id="flyFrame" title="Flythrough of a JetFast map" src="flythrough/?embed&amp;s=pallets#pallets" loading="lazy" allow="fullscreen"></iframe></div>
+    <div class="fly-keys">
+      <div class="mouse"><h3>Keyboard and mouse</h3><dl>
+        <dt>Look</dt><dd>Drag with the mouse</dd>
+        <dt>Fly</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys</dd>
+        <dt>Rise, sink</dt><dd><kbd>Space</kbd> and <kbd>C</kbd></dd>
+        <dt>Faster</dt><dd>Hold <kbd>Shift</kbd></dd>
+        <dt>Glide</dt><dd>Mouse wheel</dd>
+        <dt>Paths</dt><dd><kbd>T</kbd> robot path, <kbd>N</kbd> novel path, or click a dotted line</dd>
+      </dl></div>
+      <div class="touch"><h3>Touch</h3><dl>
+        <dt>Fly</dt><dd>Left thumb: drag on the left side</dd>
+        <dt>Look</dt><dd>Right thumb: drag on the right side</dd>
+        <dt>Rise, sink</dt><dd>Hold &#9650; or &#9660;</dd>
+        <dt>Paths</dt><dd>Tap a dotted line or a path button</dd>
+      </dl></div>
+    </div>
+    <p class="cap">PAL: Pallets, recorded by the Odin1 on the Unitree B2-W, 1.65 million Gaussians, 31.2 MB. RED: Red Sculpture, a handheld recording of FAST-LIVO2, 0.41 million Gaussians, 7.8 MB. On a phone, 21.1 MB and 6.1 MB load at the start, and the rest as you fly. Nothing loads until you press Load. Each map is the final map of one run on the RTX 3090, compressed to 22 bytes per Gaussian, with its view-dependent color drawn from two shared codebooks. The browser renders it with the Epanechnikov kernel of JetFast and streams it in chunks, nearest first. Away from the recorded views, a pull keeps the viewer inside the mapped area.</p>
+  </div>
+</section>
+<script>
+(() => {
+  const f = document.getElementById("flyFrame"), seg = document.getElementById("flySeg");
+  const tab = document.getElementById("flyTab"), full = document.getElementById("flyFull");
+  const go = (k) => {
+    f.src = "flythrough/?embed&s=" + k + "#" + k; tab.href = "flythrough/#" + k;
+    seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === k)));
+  };
+  seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.getAttribute("aria-pressed") !== "true") go(b.dataset.v); });
+  if (!document.fullscreenEnabled) full.hidden = true;
+  full.addEventListener("click", () => { const r = f.requestFullscreen && f.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
+})();
+</script>
+
 <section class="s" id="queue" data-nav="onboard">
   <div class="wrap s-grid">
     <div class="s-head"><div class="pin">
       <p class="kicker">Jetson AGX Orin 64 GB</p>
       <h2>Input queue and GPU time</h2>
-      <p class="claim">On the AGX Orin, GS-LIVO falls behind on 10 of the 14 sequences, whereas JetFast finishes within 0.2 s of the last frame on every one. Each stage of a training iteration takes longer on the AGX Orin than on the RTX 3090.</p>
+      <p class="claim">On the AGX Orin, GS-LIVO falls behind on 10 of the 14 sequences, whereas JetFast finishes within 0.1 s of the last frame on every one. Each stage of a training iteration takes longer on the AGX Orin than on the RTX 3090.</p>
     </div></div>
     <div class="s-body">
       <div class="fig">
         <div class="fig-head"><h3>Frames still waiting when the stream ends</h3></div>
         <div id="backlog"></div>
-        <p class="cap">Frames left in the input queue of each method at the end of the recording, on the AGX Orin. JetFast finishes within 0.2 s of the last frame on every sequence (real-time factor 1.000). GS-LIVO keeps up only on CBD03 and the three Odin1 sequences.</p>
+        <p class="cap">Frames left in the input queue of each method at the end of the recording, on the AGX Orin. JetFast finishes within 0.1 s of the last frame on every sequence (real-time factor 1.000). GS-LIVO leaves no frame queued only on CBD03 and the three Odin1 sequences.</p>
       </div>
       <div class="fig">
         <div class="fig-head"><h3>GPU time per iteration</h3></div>
@@ -730,16 +798,13 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
   <div class="wrap s-grid">
     <div class="s-head"><div class="pin">
       <h2>Ablations</h2>
-      <p class="claim">Each component was switched off or swept on its own, with everything else fixed. Three runs per setting unless noted.</p>
+      <p class="claim">Each component was switched off or swept on its own, with everything else fixed; three runs per setting unless noted.</p>
     </div></div>
     <div class="s-body">
       <div class="agrid">
         <div class="fig"><h3>Kernel: time per iteration</h3><div id="abKernel"></div><p class="cap">Cutoff 0.02 for Epanechnikov, 1/255 for Gaussian; RTX 3090, one run per kernel. Most of the saving comes from the higher cutoff.</p></div>
-        <div class="fig"><h3>Sub-tile size</h3><div id="abSubtile"></div><p class="cap">GPU time per iteration on PAL (AGX Orin, same workload, one run per size; bold: JetFast). 4×4 px shortens the backward pass further, but binning and the forward pass grow.</p></div>
-        <div class="fig"><h3>Hit-interval half-width δ</h3><div id="abBand"></div><p class="cap">CBD01. Narrowing the interval to 0.05 m lowers the depth error at unchanged PSNR.</p></div>
+        <div class="fig"><h3>Sub-tile size</h3><div id="abSubtile"></div><p class="cap">GPU time per iteration on PAL by stage (AGX Orin, same workload, one run per size; bold: JetFast). Other: all remaining kernels of an iteration. 4×4 px shortens the backward pass further, but binning and the forward pass grow.</p></div>
         <div class="fig"><h3>View-local against dense updates</h3><div id="abView"></div><p class="cap">Time per iteration relative to view-local. Dense gradients: a gradient for every resident Gaussian, Adam only where it is nonzero. Dense Adam: also steps all other resident Gaussians, as in 3DGS.</p></div>
-        <div class="fig"><h3>Metric terms</h3><div id="abTerms"></div><p class="cap">Without the hit-interval loss, the depth loss, or both. One run for each setting without the depth loss.</p></div>
-        <div class="fig"><h3>Scale limit</h3><div id="abCap"></div><p class="cap">CBD01. The limit caps how large a Gaussian may grow; a lower limit trades PSNR for depth accuracy (bold: JetFast).</p></div>
       </div>
     </div>
   </div>
@@ -761,9 +826,9 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
         </div>
       </div>
       <div class="fig">
-        <div class="fig-head"><h3>Trajectories, seen from above</h3><div class="legend"><span><i class="sw" style="background:var(--ink);width:8px;height:8px"></i>Start</span><span><i class="sw sq" style="border:1.5px solid var(--ink);background:transparent;width:9px;height:9px"></i>End</span><span><i class="sw sq" style="background:var(--lidar);width:14px;height:3px"></i>Off-trajectory views</span></div></div>
+        <div class="fig-head"><h3>Trajectories, seen from above</h3><div class="legend"><span><i class="sw" style="background:var(--ink);width:8px;height:8px"></i>Start</span><span><i class="sw sq" style="border:1.5px solid var(--ink);background:transparent;width:9px;height:9px"></i>End</span><span><i class="sw sq" style="background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 6px);width:16px;height:2px"></i>Off-trajectory views</span></div></div>
         <div class="tracks" id="tracks"></div>
-        <p class="cap">Camera paths of the 14 evaluations, each with its own scale bar. Opt./test: frames used for mapping and held-out frames scored.</p>
+        <p class="cap">Camera paths of the 14 evaluations, each with its own scale bar. Opt./test: frames used for mapping and held-out frames (off-trajectory: the scored views of the other recording).</p>
       </div>
     </div>
   </div>
@@ -779,7 +844,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
         <div class="fig-head end"><span></span><button class="tool" id="copyBib" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5h8v10H5zM3 4.5v10h8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Copy</span></button></div>
 <pre class="bib" id="bib">@misc{tuna2026jetfast,
   title  = {{JetFast}: Online {LiDAR}--{RGB} {Gaussian} Mapping
-            for Embedded Mobile Robotics},
+            for Mobile Robotics},
   author = {Tuna, Turcan and Irving, Elliot and Wilder-Smith, Maximum
             and Patil, Vaishakh and Carlone, Luca and Hutter, Marco
             and Schmid, Lukas Rosenberger and Cadena, Cesar},
@@ -788,7 +853,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
       </div>
       <div class="prose" style="font-size:15.5px">
         <h3 style="margin-bottom:8px">Acknowledgements</h3>
-        <p>The authors thank the authors of Gaussian-LIC2, GS-LIVM, and GS-LIVO for releasing their code, which made the comparison of this work possible. This research was supported by the Swiss National Science Foundation (SNSF) as part of project No. 227617.</p>
+        <p>The authors thank the authors of Gaussian-LIC2, GS-LIVM, and GS-LIVO for releasing their code, which made the comparison of this work possible. This research was supported in part by the Swiss National Science Foundation (SNSF) as part of projects No.&nbsp;227617 and No.&nbsp;214489.</p>
       </div>
     </div>
   </div>
