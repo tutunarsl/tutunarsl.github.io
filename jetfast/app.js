@@ -734,7 +734,7 @@
       const y = d3.scaleLinear().domain([0, 0.62]).range([h - m.b, m.t]);
       s.append("rect").attr("x", x(z0 - band)).attr("width", x(z0 + band) - x(z0 - band)).attr("y", m.t - 6).attr("height", h - m.b - m.t + 6).style("fill", "var(--hl)").style("opacity", 0.55);
       s.append("line").attr("x1", x(z0)).attr("x2", x(z0)).attr("y1", m.t - 6).attr("y2", h - m.b).style("stroke", "var(--lidar)").attr("stroke-width", 2);
-      s.append("text").attr("x", x(z0 + band) + 5).attr("y", m.t + 4).text("LiDAR return ± δ").style("font", "600 12px var(--mono)");
+      s.append("text").attr("x", x(z0 + band) + 5).attr("y", m.t + 4).text(x(z0 + band) + 122 > w ? "LiDAR ± δ" : "LiDAR return ± δ").style("font", "600 12px var(--mono)");
       s.append("g").attr("class", "axis tick").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(w < 480 ? 4 : 6).tickFormat((d) => d + " m").tickSizeOuter(0));
       s.append("g").attr("class", "axis tick").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSizeOuter(0));
       s.append("text").attr("x", m.l - 8).attr("y", m.t - 8).attr("text-anchor", "end").text("w").style("font", "600 13px var(--mono)");
@@ -890,7 +890,7 @@
     const PAN = {
       gpu: { t: "GPU utilization", sub: "%, AGX Orin only", nsub: "%, AGX Orin only", series: ["fast", "ultrafast"], dom: [0, 100], ticks: [0, 25, 50, 75, 100], f: (v) => v.toFixed(0) + " %" },
       updates: { t: "Training iterations", sub: "thousands, log scale", nsub: "thousands, log", log: true, scale: 1e-3, dom: [8, 300], ticks: [10, 30, 100, 300], f: (v) => (v / 1e3).toFixed(1) + " k" },
-      gaussians: { t: "Gaussians in the map", sub: "millions, log scale", nsub: "millions, log", log: true, scale: 1e-6, dom: [0.1, 8], ticks: [0.1, 0.3, 1, 3], f: (v) => (v / 1e6).toFixed(2) + " M" },
+      gaussians: { t: "Gaussians in the map", sub: "millions, log scale", nsub: "millions, log", log: true, scale: 1e-6, dom: [0.06, 8], ticks: [0.1, 0.3, 1, 3], f: (v) => (v / 1e6).toFixed(2) + " M" },
       lpips: { t: "LPIPS", sub: "lower is better", f: (v) => v.toFixed(3) },
       depth_l1: { t: "Depth L1 error", sub: "m, log scale, lower is better", nsub: "m, lower is better", log: true, ticks: [0.05, 0.1, 0.2, 0.5, 1, 2], f: (v) => v.toFixed(3) + " m" },
       psnr: { t: "PSNR", sub: "dB, higher is better", f: (v) => v.toFixed(2) + " dB" },
@@ -926,6 +926,7 @@
           const q = PAN[k], pw = lpw, x0 = lw + j * (pw + gap), x1 = x0 + pw;
           const vals = R.flatMap((e) => (q.series || S).map((p) => val(e, p, k))).filter((v) => v != null);
           let dom = q.dom ? q.dom.map((d) => d / (q.scale || 1)) : null;
+          if (dom) dom = [Math.min(dom[0], d3.min(vals)), Math.max(dom[1], d3.max(vals))];   // a fixed axis never leaves a value outside its box
           if (!dom) { const [a, b] = d3.extent(vals); dom = q.log ? [a / 1.25, b * 1.25] : [a - (b - a) * 0.1, b + (b - a) * 0.1]; }
           const x = (q.log ? d3.scaleLog() : d3.scaleLinear()).domain(dom).range([x0 + 10, x1 - 10]);
           const tickv = q.ticks ? q.ticks.map((t) => t / (q.scale || 1)).filter((t) => t >= dom[0] && t <= dom[1]) : x.ticks(narrow ? 3 : 4);

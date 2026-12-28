@@ -311,7 +311,7 @@ table.res th button:hover { text-decoration: underline; }
 .band .facts strong { display: block; font: 700 23px/1.1 var(--display); font-stretch: 108%; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .band .facts span { font-size: 13.5px; }
 .band .vfull { width: 100%; aspect-ratio: 16 / 9; display: block; background: #111; }
-@media (max-width: 760px) { .pair { grid-template-columns: 1fr; } .band .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .band .facts div:nth-child(3) { padding-left: 0; border-left: 0; } }
+@media (max-width: 760px) { .pair { grid-template-columns: 1fr; } .band .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .band .facts div:nth-child(3) { padding-left: 0; border-left: 0; } .band .facts strong { font-size: clamp(16px, 5.3vw, 23px); } }
 
 /* ---------- onboard highlight ---------- */
 .spot-head { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px 56px; align-items: end; margin-bottom: 36px; }
