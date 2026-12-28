@@ -50,6 +50,40 @@
     if (!("IntersectionObserver" in window)) { cb(true); return; }
     new IntersectionObserver((es) => es.forEach((e) => cb(e.isIntersecting)), { threshold: 0.05 }).observe(el);
   }
+  /* Muted inline videos that play while they are on screen. A start can be refused (Low Power Mode, a browser setting) or cut off (tab in the
+     background, new source): it is retried when the tab comes back and at the next tap or key, and a play button shows until it works.
+     With reduced motion or data saver, the videos start only on request. */
+  function player(vids, boxes, hold) {
+    const P = { on: false, ready: false, paused: false }; let asked = false, blocked = false, tries = 0;
+    vids.forEach((v) => {
+      v.muted = true; v.defaultMuted = true; v.playsInline = true;
+      let lost = 0; // a dropped request would otherwise end the video for good: load it again, up to four times
+      v.addEventListener("error", () => { if (lost++ < 4) setTimeout(() => { v.load(); P.play(); }, 700 * lost); }, true);
+      v.addEventListener("loadeddata", () => { lost = 0; });
+    });
+    const btns = boxes.map((b) => {
+      const x = document.createElement("button"); x.type = "button"; x.className = "vplay"; x.hidden = true; x.setAttribute("aria-label", "Play the video");
+      x.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
+      x.addEventListener("click", (e) => { e.stopPropagation(); P.ask(); }); b.appendChild(x); return x;
+    });
+    const waits = () => hold && !asked;
+    const show = () => { const s = P.ready && (P.paused || blocked || waits()); btns.forEach((x) => { x.hidden = !s; }); };
+    P.play = () => {
+      show();
+      if (!P.ready || !P.on || P.paused || waits() || document.hidden) return;
+      Promise.all(vids.map((v) => v.play())).then(() => { blocked = false; tries = 0; show(); }, (e) => {
+        if (e.name === "NotAllowedError") { blocked = true; show(); }
+        else if (e.name === "AbortError" && tries++ < 8) setTimeout(P.play, 250);
+      });
+    };
+    P.ask = () => { asked = true; P.paused = false; P.on = true; P.play(); };
+    P.stop = () => { P.paused = true; vids.forEach((v) => v.pause()); show(); };
+    P.see = (on) => { P.on = on; if (on) { tries = 0; P.play(); } else vids.forEach((v) => v.pause()); };
+    const again = () => { tries = 0; if (P.on && vids.some((v) => v.paused)) P.play(); };
+    document.addEventListener("visibilitychange", again); window.addEventListener("pageshow", again);
+    ["click", "touchend", "keydown"].forEach((t) => document.addEventListener(t, (e) => { if (blocked && !boxes.some((b) => b.contains(e.target))) again(); }, { passive: true }));
+    return P;
+  }
   function seg(el, cb) {
     $$("button", el).forEach((b) => b.addEventListener("click", () => {
       if (b.disabled) return;
@@ -73,14 +107,14 @@
   const small = () => innerWidth < 640;
 
   /* ------------------------------------------------------------ hero video + numbers */
-  const hv = $("#heroVideo");
+  const hv = $("#heroVideo"); let heroP = null;
   if (hv) {
     const saveData = !!(navigator.connection && navigator.connection.saveData);
-    let heroOn = false, heroVis = true;
+    heroP = player([hv], [$("#heroPlay")], reduce || saveData);
     hv.addEventListener("playing", () => { const p = $(".hero .poster"); if (p) p.style.opacity = 0; });
-    const startHero = () => { if (reduce || saveData || heroOn) return; heroOn = true; hv.preload = "auto"; if (heroVis) hv.play().catch(() => {}); };
+    const startHero = () => { if (heroP.ready) return; heroP.ready = true; if (!reduce && !saveData) hv.preload = "auto"; heroP.play(); };
     if (document.readyState === "complete") setTimeout(startHero, 200); else window.addEventListener("load", () => setTimeout(startHero, 200), { once: true });
-    visibility(hv, (v) => { heroVis = v; if (!heroOn) return; if (v) hv.play().catch(() => {}); else hv.pause(); });
+    visibility(hv, heroP.see);
   }
   function countUp() {
     $$(".stat").forEach((s, i) => {
@@ -105,6 +139,18 @@
         navLinks.forEach((a) => { const on = a.getAttribute("href") === "#" + id; a.setAttribute("aria-current", String(on)); const ul = a.parentElement.parentElement; if (on && ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: ul.scrollLeft + a.getBoundingClientRect().left - ul.getBoundingClientRect().left - 4, behavior: "smooth" }); }); });
     }, { rootMargin: "-40% 0px -55% 0px" });
     secs.forEach((s) => io.observe(s));
+  }
+
+  /* a link to a section keeps its target while late content (charts, images, captions) still changes the page height, until the visitor scrolls */
+  if ("ResizeObserver" in window) {
+    let goal = null, until = 0, t0 = 0;
+    const aim = (hash) => { goal = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null; t0 = performance.now(); until = t0 + 8000; };
+    const hold = () => { if (!goal || performance.now() > until) return; const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      if (Math.abs(goal.getBoundingClientRect().top - pad) > 4) goal.scrollIntoView({ behavior: performance.now() - t0 < 1200 && !reduce ? "smooth" : "instant" }); };
+    new ResizeObserver(hold).observe(document.body);
+    document.addEventListener("click", (e) => { const l = e.target.closest && e.target.closest('a[href^="#"]'); if (l && !l.classList.contains("soon")) { aim(l.getAttribute("href")); setTimeout(hold, 1500); } else goal = null; });
+    ["wheel", "touchmove", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, () => { goal = null; }, { passive: true }));
+    if (location.hash) aim(location.hash);
   }
 
   $$(".btn.soon").forEach((b) => b.addEventListener("click", (e) => e.preventDefault()));
@@ -353,6 +399,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       L = { wide, cell, ox: wide ? 24 : (W - 16 * cell) / 2, oy: 34, px: wide ? 24 + 16 * cell + 34 : 20, py: wide ? 34 : 34 + 16 * cell + 34 };
     }
+    layout(); // final height from the start, so that the sections below do not move when the canvas comes into view
     function frame(t) {
       if (!L) layout();
       const col = { ink: css("--ink"), jf: css("--jf"), sky: css("--sky"), line: css("--line"), panel: css("--panel"), paper: css("--paper"), hl: css("--hl") };
@@ -801,8 +848,8 @@
     const rv = $("#robotVid"), fv = $("#flyVid"), facts = $("#robotFacts");
     const byKey = Object.fromEntries(D.evaluations.map((e) => [e.key, e]));
     const K = { pal: "pallets", tanks: "tanks", truck: "truck" };
-    let cur = "pal", visible = false, raf = 0, paused = false;
-    const play = () => { if (reduce || paused) return; Promise.all([rv.play(), fv.play()]).catch(() => {}); };
+    let cur = "pal", visible = false, raf = 0;
+    const P = player([rv, fv], [rv.parentElement, fv.parentElement], reduce);
     const lock = () => {
       if (fv.readyState >= 2 && rv.readyState >= 2) {
         const d = fv.currentTime - rv.currentTime;
@@ -813,24 +860,27 @@
       raf = visible ? requestAnimationFrame(lock) : 0;
     };
     const load = (k) => {
-      const e = byKey[K[k]];
       rv.src = `media/robot_${k}.mp4`; rv.poster = `media/robot_${k}_poster.webp`;
       fv.src = `media/map_${k}.mp4`; fv.poster = `media/map_${k}_poster.webp`;
       rv.currentTime = 0; fv.currentTime = 0;
+      P.ready = true; P.play();
+    };
+    const text = (k) => {
+      const e = byKey[K[k]];
       $("#robotCap").textContent = `${e.code}: 18 s of the recording, filmed by a person walking along.`;
       $("#flyCap").textContent = `The same 18 s in the final map of JetFast (${((MM[K[k]] || e.gaussians.jf) / 1e6).toFixed(2)} M Gaussians), seen from 3.5 m behind and 1.5 m above the robot. Yellow: the path driven so far.`;
       facts.innerHTML = [[fmtMin(e.span_s / 60), "recording"], [`${Math.round(e.length_m)} m`, "path length"], [`${e.rtf.jf.toFixed(2)} vs ${e.rtf.gl.toFixed(2)}`, "mapping time / sensor time, JetFast vs Gaussian-LIC2"], [`${e.means.jf.depth_l1.toFixed(2)} vs ${e.means.gl.depth_l1.toFixed(2)} m`, "depth L1, JetFast vs Gaussian-LIC2"]]
         .map(([a, b]) => `<div><strong>${a}</strong><span>${b}</span></div>`).join("");
-      if (visible) play();
     };
+    text(cur);
     const flyFig = fv.closest("figure");
     const note = document.createElement("p"); note.className = "cap"; note.hidden = true; note.textContent = "This video could not be loaded. Reload the page to try again."; flyFig.appendChild(note);
     fv.addEventListener("error", () => { note.hidden = false; });
     fv.addEventListener("loadeddata", () => { note.hidden = true; });
-    [rv, fv].forEach((v) => v.addEventListener("click", () => { paused = !paused; if (paused) { rv.pause(); fv.pause(); } else play(); }));
-    seg($("#robotSeg"), (v) => { cur = v; note.hidden = true; load(v); });
+    [rv, fv].forEach((v) => v.addEventListener("click", () => { if (rv.paused) P.ask(); else P.stop(); }));
+    seg($("#robotSeg"), (v) => { cur = v; note.hidden = true; P.paused = false; text(v); load(v); });
     if ("IntersectionObserver" in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(cur); } }, { rootMargin: "900px 0px" }); io.observe(rv); } else load(cur);
-    visibility($("#robot .pair"), (v) => { visible = v; if (v) { play(); if (!raf) raf = requestAnimationFrame(lock); } else { rv.pause(); fv.pause(); } });
+    visibility($("#robot .pair"), (v) => { visible = v; P.see(v); if (v && !raf) raf = requestAnimationFrame(lock); });
   }
 
   /* ------------------------------------------------------------ onboard highlight (paper Figure 14, as two groups of framed panels) */
@@ -1086,7 +1136,7 @@
       const segs = cues.map((c, i) => {
         const b = document.createElement("button");
         b.type = "button"; b.setAttribute("aria-label", `Show ${c.e.name}`); b.innerHTML = "<i><b></b></i>";
-        b.addEventListener("click", () => { v.currentTime = c.t0 + (i ? 0.5 : 0) + 0.01; if (v.paused && !reduce) v.play().catch(() => {}); tick(true); });
+        b.addEventListener("click", () => { v.currentTime = c.t0 + (i ? 0.5 : 0) + 0.01; if (v.paused) heroP.ask(); tick(true); });
         bar.appendChild(b); return $("b", b);
       });
       const fmt = (n) => (n / 1e6).toFixed(2) + " M";

@@ -231,7 +231,7 @@ input[type="range"] { accent-color: var(--jf); width: 100%; }
 .cmp-note { margin: 0; font-size: 14.5px; line-height: 1.45; }
 .cmp-scores .none { grid-column: 1 / -1; font: 500 14px var(--text); }
 .cmp-stage { position: relative; background: #000; overflow: hidden; user-select: none; touch-action: pan-y; cursor: ew-resize; }
-.cmp-stage img { display: block; width: 100%; height: auto; }
+.cmp-stage img { display: block; width: 100%; height: auto; aspect-ratio: auto 5 / 4; } /* height reserved before the image loads, so links to later sections land correctly */
 .cmp-stage .over { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0 calc(100% - var(--x, 50%)) 0 0); }
 .cmp-stage .over img { width: 100%; }
 .cmp-stage .handle { position: absolute; top: 0; bottom: 0; left: var(--x, 50%); width: 2px; background: #fff; transform: translateX(-1px); box-shadow: 0 0 0 1px rgba(0,0,0,.45); }
@@ -285,6 +285,12 @@ table.res th button:hover { text-decoration: underline; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .pair figure { margin: 0; min-width: 0; }
 .pair video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #111; }
+.vbox { position: relative; }
+.vplay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #000; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 12px rgba(0,0,0,.5); }
+.vplay:hover { background: var(--hl); }
+.vplay svg { width: 30px; height: 30px; margin-left: 4px; }
+.hero-play { position: relative; }
+.hero-play:has(.vplay:not([hidden])) { min-height: 84px; }
 .pair figcaption { margin-top: 10px; font-size: 14.5px; line-height: 1.45; display: flex; gap: 10px; align-items: baseline; }
 .pair figcaption b { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .fly-ctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; align-self: end; }
@@ -409,7 +415,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
       </div>
       <div class="reel" id="heroReel" role="group" aria-label="Recordings in the video"></div>
     </div>
-    <div></div>
+    <div class="hero-play" id="heroPlay"></div>
     <div class="bottom">
       <div>
         <p class="kicker" style="margin-bottom:16px">LiDAR + camera, online, onboard</p>
@@ -708,7 +714,7 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
     <div class="s-head"><div class="pin">
       <p class="kicker">Unitree B2-W with Odin1</p>
       <h2>Deployment</h2>
-      <p class="claim">A Unitree B2-W wheeled-legged quadruped carried the Odin1 sensor through three outdoor yards. Left: the robot during the recording. Right: the final JetFast map of the same recording, followed from behind the robot at the same moment, so that every stop and turn appears in both. Click a video to pause both.</p>
+      <p class="claim">A Unitree B2-W wheeled-legged quadruped carried the Odin1 sensor through three outdoor yards. Left: the robot during the recording. Right: the final JetFast map of the same recording, followed from behind the robot at the same moment, so that every stop and turn appears in both. Click a video to pause or play both.</p>
     </div></div>
     <div class="s-body" style="gap:22px">
       <div class="seg" id="robotSeg" style="justify-self:start">
@@ -717,8 +723,8 @@ pre.bib { margin: 0; background: var(--panel); padding: 18px 20px; font: 500 13.
         <button type="button" aria-pressed="false" data-v="truck"><b>TRUCK</b>&ensp;Truck</button>
       </div>
       <div class="pair">
-        <figure><video id="robotVid" muted loop playsinline preload="none"></video><figcaption><b>Robot</b><span id="robotCap"></span></figcaption></figure>
-        <figure><video id="flyVid" muted loop playsinline preload="none"></video><figcaption><b>Map</b><span id="flyCap"></span></figcaption></figure>
+        <figure><div class="vbox"><video id="robotVid" muted loop playsinline preload="none"></video></div><figcaption><b>Robot</b><span id="robotCap"></span></figcaption></figure>
+        <figure><div class="vbox"><video id="flyVid" muted loop playsinline preload="none"></video></div><figcaption><b>Map</b><span id="flyCap"></span></figcaption></figure>
       </div>
       <div class="facts" id="robotFacts"></div>
     </div>
